@@ -38,23 +38,55 @@ export function EditorSection({
               {description}
             </div>
           </div>
-          {optional && !locked && (
-            <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
-              Opcional
-            </span>
-          )}
-          {locked && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
-              <Lock className="size-3" aria-hidden />
-              Con cuenta
-            </span>
-          )}
+          <Badge locked={locked} optional={optional} />
         </div>
       </AccordionTrigger>
       <AccordionContent className="space-y-6 px-4 pt-2 pb-4">
         {locked ? <LockedContent>{children}</LockedContent> : children}
       </AccordionContent>
     </AccordionItem>
+  );
+}
+
+/**
+ * A titled part of a section, for when only part of it needs an account
+ * or is optional.
+ */
+export function EditorSubsection({
+  title,
+  description,
+  locked = false,
+  optional = false,
+  children,
+}: {
+  title: string;
+  description: string;
+  locked?: boolean;
+  optional?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="space-y-4 border-t pt-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-medium">{title}</h3>
+          <p className="text-sm text-muted-foreground">{description}</p>
+        </div>
+        <Badge locked={locked} optional={optional} />
+      </div>
+      {locked ? <LockedContent>{children}</LockedContent> : children}
+    </section>
+  );
+}
+
+/** "Con cuenta" if it needs an account, else "Opcional" if it's optional. */
+function Badge({ locked, optional }: { locked: boolean; optional: boolean }) {
+  if (!locked && !optional) return null;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
+      {locked && <Lock className="size-3" aria-hidden />}
+      {locked ? "Con cuenta" : "Opcional"}
+    </span>
   );
 }
 

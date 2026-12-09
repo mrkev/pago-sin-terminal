@@ -55,7 +55,7 @@ import { normalizeMxPhone } from "@/lib/whatsapp";
 
 import { savePage } from "./actions";
 import { BrandingField } from "./branding-field";
-import { EditorSection } from "./editor-section";
+import { EditorSection, EditorSubsection } from "./editor-section";
 import { QrPanel, StoryPanel } from "./outputs";
 
 const ALL_BANKS = Object.entries(BANKS).sort(([, a], [, b]) =>
@@ -100,9 +100,9 @@ const FIELD_SECTION: Record<keyof EditorForm, string> = {
   banco: "datos",
   nombre: "datos",
   estilo: "estilo",
+  logo: "estilo",
+  fondo: "estilo",
   whatsapp: "comprobante",
-  logo: "marca",
-  fondo: "marca",
   instagram: "redes",
   tiktok: "redes",
   facebook: "redes",
@@ -426,7 +426,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
               <EditorSection
                 value="estilo"
                 title="Estilo"
-                description="Cómo se ve tu página"
+                description="Diseño, logo y foto de fondo"
               >
                 <FormField
                   control={form.control}
@@ -464,6 +464,52 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                     </FormItem>
                   )}
                 />
+
+                <EditorSubsection
+                  title="Tu marca"
+                  description="Tu logo y una foto de fondo"
+                  locked={!user}
+                  optional={!!user}
+                >
+                  {user ? (
+                    <div className="grid grid-cols-2 gap-3">
+                      {(["logo", "fondo"] as const).map((kind) => (
+                        <FormField
+                          key={kind}
+                          control={form.control}
+                          name={kind}
+                          render={({ field }) => (
+                            <FormItem>
+                              <BrandingField
+                                kind={kind}
+                                label={
+                                  kind === "logo" ? "Logo" : "Foto de fondo"
+                                }
+                                userId={user.id}
+                                value={field.value}
+                                savedValue={saved?.[kind] ?? ""}
+                                onChange={field.onChange}
+                              />
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3">
+                      {["Logo", "Foto de fondo"].map((label) => (
+                        <div
+                          key={label}
+                          className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-4 text-center text-sm"
+                        >
+                          <ImageIcon className="size-5" aria-hidden />
+                          {label}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </EditorSubsection>
               </EditorSection>
 
               <EditorSection
@@ -497,51 +543,6 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                     </FormItem>
                   )}
                 />
-              </EditorSection>
-
-              <EditorSection
-                value="marca"
-                title="Tu marca"
-                description="Tu logo y una foto de fondo"
-                locked={!user}
-                optional={!!user}
-              >
-                {user ? (
-                  <div className="grid grid-cols-2 gap-3">
-                    {(["logo", "fondo"] as const).map((kind) => (
-                      <FormField
-                        key={kind}
-                        control={form.control}
-                        name={kind}
-                        render={({ field }) => (
-                          <FormItem>
-                            <BrandingField
-                              kind={kind}
-                              label={kind === "logo" ? "Logo" : "Foto de fondo"}
-                              userId={user.id}
-                              value={field.value}
-                              savedValue={saved?.[kind] ?? ""}
-                              onChange={field.onChange}
-                            />
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-3">
-                    {["Logo", "Foto de fondo"].map((label) => (
-                      <div
-                        key={label}
-                        className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-4 text-center text-sm"
-                      >
-                        <ImageIcon className="size-5" aria-hidden />
-                        {label}
-                      </div>
-                    ))}
-                  </div>
-                )}
               </EditorSection>
 
               <EditorSection
