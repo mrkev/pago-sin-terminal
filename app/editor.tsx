@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Check,
+  ExternalLink,
   ImageIcon,
   LoaderCircle,
   QrCode,
@@ -607,6 +608,28 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                                 field.onChange(toSlugInput(e.target.value))
                               }
                             />
+                            {/* Only the saved link is live; an edited one
+                                may not exist yet or be someone else's. */}
+                            {saved && field.value === saved.slug && (
+                              <Button
+                                asChild
+                                variant="ghost"
+                                size="icon"
+                                className="shrink-0 rounded-l-none text-muted-foreground"
+                              >
+                                <a
+                                  href={`/${saved.slug}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title="Abrir en una pestaña nueva"
+                                >
+                                  <ExternalLink aria-hidden />
+                                  <span className="sr-only">
+                                    Abrir tu página en una pestaña nueva
+                                  </span>
+                                </a>
+                              </Button>
+                            )}
                           </div>
                         </FormControl>
                         {!field.value && suggestion.length >= 3 && (
