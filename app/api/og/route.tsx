@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { type NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 
-import { drawableBrandingUrl } from "@/lib/branding";
+import { drawableBrandingImage } from "@/lib/branding-image";
 import { TIPO_CUENTA_LABEL, cuentaBankName, tipoCuenta } from "@/lib/cuenta";
 import {
   PREVIEW_HEIGHT,
@@ -14,8 +14,8 @@ import { parsePaymentPage } from "@/lib/payment-page";
 import { asEstilo } from "@/lib/saved-page";
 import { pageBySlug } from "@/lib/supabase/pages";
 
-import { storyFonts } from "../historia/fonts";
-import { THEMES } from "../historia/story-image";
+import { imageFonts } from "../imagen/fonts";
+import { THEMES } from "../imagen/social-image";
 import { TextMeasurer } from "./fit-text";
 import { type PreviewData, PreviewImage, previewLayout } from "./preview-image";
 
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
     data.cuenta,
     "Nombre Banco",
   ].join(" ");
-  const fonts = await storyFonts(data.estilo, text);
+  const fonts = await imageFonts(data.estilo, text);
   const layout = previewLayout(
     data,
     new TextMeasurer(fonts, THEMES[data.estilo].font),
@@ -82,13 +82,17 @@ export async function GET(request: NextRequest) {
 async function savedPagePreview(slug: string, version: string | null) {
   const page = await pageBySlug(slug);
   if (!page) return null;
+  const [logoUrl, fondoUrl] = await Promise.all([
+    drawableBrandingImage(page.logo_path, "logo"),
+    drawableBrandingImage(page.fondo_path, "fondo"),
+  ]);
   const data: PreviewData = {
     ...cuentaFields(page.cuenta, page.banco ?? undefined),
     estilo: asEstilo(page.estilo),
     titulo: page.titulo || undefined,
     nombre: page.nombre,
-    logoUrl: drawableBrandingUrl(page.logo_path),
-    fondoUrl: drawableBrandingUrl(page.fondo_path),
+    logoUrl,
+    fondoUrl,
   };
   return { data, cacheable: version === savedPreviewVersion(page) };
 }

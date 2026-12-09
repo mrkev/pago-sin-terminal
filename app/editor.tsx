@@ -5,9 +5,9 @@ import {
   Check,
   ExternalLink,
   ImageIcon,
+  Images,
   LoaderCircle,
   QrCode,
-  Smartphone,
   TriangleAlert,
 } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -49,7 +49,12 @@ import {
   savedPageFormSchema,
 } from "@/lib/saved-page";
 import { suggestSlug, toSlugInput } from "@/lib/slug";
-import { linkStoryImagePath, savedStoryImagePath } from "@/lib/story";
+import {
+  SOCIAL_FORMATS,
+  type SocialFormat,
+  linkSocialImagePath,
+  savedSocialImagePath,
+} from "@/lib/social-images";
 import { SOCIALS, SOCIAL_INFO, normalizeHandle } from "@/lib/socials";
 import { cn } from "@/lib/utils";
 import { normalizeMxPhone } from "@/lib/whatsapp";
@@ -57,7 +62,7 @@ import { normalizeMxPhone } from "@/lib/whatsapp";
 import { savePage } from "./actions";
 import { BrandingField } from "./branding-field";
 import { EditorSection, EditorSubsection } from "./editor-section";
-import { QrPanel, StoryPanel } from "./outputs";
+import { QrPanel, SocialImagesPanel } from "./outputs";
 
 const ALL_BANKS = Object.entries(BANKS).sort(([, a], [, b]) =>
   a.localeCompare(b, "es"),
@@ -112,6 +117,14 @@ const FIELD_SECTION: Record<keyof EditorForm, string> = {
 
 const FIELD_ORDER = Object.keys(FIELD_SECTION) as (keyof EditorForm)[];
 
+/** The URL of each social image size. */
+function imagePathsFor(path: (format: SocialFormat) => string) {
+  return Object.fromEntries(SOCIAL_FORMATS.map((f) => [f, path(f)])) as Record<
+    SocialFormat,
+    string
+  >;
+}
+
 const noopSubscribe = () => () => {};
 
 /**
@@ -164,9 +177,9 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
   // The open output dialog, with what it shows: generated from the values
   // at the moment it was opened, so it can't go stale while open.
   const [output, setOutput] = useState<{
-    kind: "qr" | "historia";
+    kind: "qr" | "imagenes";
     pagePath: string;
-    storyPath: string;
+    imagePaths: Record<SocialFormat, string>;
     titulo?: string;
     saved: boolean;
   } | null>(null);
@@ -208,14 +221,14 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
    * Validates, then opens an output. Signed in, saves pending changes
    * first so what's shared is current; signed out, uses the free link.
    */
-  function openOutput(kind: "qr" | "historia") {
+  function openOutput(kind: "qr" | "imagenes") {
     return form.handleSubmit(async (data) => {
       if (!user) {
         const link = formToLink(data);
         setOutput({
           kind,
           pagePath: paymentPagePath(link),
-          storyPath: linkStoryImagePath(link),
+          imagePaths: imagePathsFor((f) => linkSocialImagePath(link, f)),
           titulo: data.titulo || undefined,
           saved: false,
         });
@@ -223,11 +236,14 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
       }
       const slug = saved && !hasUnsavedChanges ? saved.slug : await save(data);
       if (!slug) return;
+      // Saved pages change; a fresh URL avoids a stale cached image.
+      const version = Date.now();
       setOutput({
         kind,
         pagePath: `/${slug}`,
-        // Saved pages change; a fresh URL avoids a stale cached image.
-        storyPath: `${savedStoryImagePath(slug)}&v=${Date.now()}`,
+        imagePaths: imagePathsFor(
+          (f) => `${savedSocialImagePath(slug, f)}&v=${version}`,
+        ),
         titulo: data.titulo || undefined,
         saved: true,
       });
@@ -762,10 +778,10 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
               size="lg"
               variant="outline"
               disabled={form.formState.isSubmitting}
-              onClick={() => openOutput("historia")}
+              onClick={() => openOutput("imagenes")}
             >
-              <Smartphone />
-              Para historias
+              <Images />
+              Para sociales
             </Button>
           </div>
           {saveError && (
@@ -797,16 +813,16 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                 <QrPanel path={output.pagePath} titulo={output.titulo} />
               </>
             )}
-            {output?.kind === "historia" && (
+            {output?.kind === "imagenes" && (
               <>
                 <DialogHeader>
-                  <DialogTitle>Imagen para historias</DialogTitle>
+                  <DialogTitle>Imágenes para sociales</DialogTitle>
                   <DialogDescription>
-                    Del tamaño de una historia de Instagram o WhatsApp.
+                    Desliza para ver más tamaños.
                   </DialogDescription>
                 </DialogHeader>
-                <StoryPanel
-                  imagePath={output.storyPath}
+                <SocialImagesPanel
+                  imagePaths={output.imagePaths}
                   pagePath={output.pagePath}
                   titulo={output.titulo}
                   shortLink={

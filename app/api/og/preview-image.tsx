@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import type { Estilo } from "@/lib/estilos";
 import { PREVIEW_HEIGHT, PREVIEW_WIDTH } from "@/lib/page-preview";
 
-import { THEMES, type Theme } from "../historia/story-image";
+import { THEMES, type Theme } from "../imagen/social-image";
 import { type TextMeasurer, countLines, fitLines, sized } from "./fit-text";
 
 /** Everything a link preview image shows, already formatted. */

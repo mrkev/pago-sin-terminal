@@ -58,6 +58,16 @@ describe("countLines", () => {
       Infinity,
     );
   });
+
+  it("doesn't break at no-break spaces", () => {
+    // "WhatsApp: 55 1234 5678" with the number held together (12 chars).
+    expect(
+      countLines("WhatsApp: 55\u00a01234\u00a05678", measure, 100, 600),
+    ).toBe(2);
+    expect(
+      countLines("WhatsApp: 55\u00a01234\u00a05678", measure, 100, 500),
+    ).toBe(Infinity);
+  });
 });
 
 describe("sized", () => {

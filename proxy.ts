@@ -58,8 +58,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Everything except payment pages and their preview images (public,
-    // no session needed), Next.js internals, and static files.
-    "/((?!c/|api/og|opengraph-image|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // Everything except payment pages and their images (public, no
+    // session needed), Next.js internals, and static files.
+    "/((?!c/|api/og|api/imagen|opengraph-image|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

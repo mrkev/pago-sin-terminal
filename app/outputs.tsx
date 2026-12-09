@@ -12,7 +12,12 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import QRCode from "react-qr-code";
 
 import { Button } from "@/components/ui/button";
-import { STORY_FILENAME } from "@/lib/story";
+import {
+  SOCIAL_FORMATS,
+  SOCIAL_FORMAT_INFO,
+  type SocialFormat,
+  socialImageFilename,
+} from "@/lib/social-images";
 
 import { qrToPng } from "./qr-image";
 
@@ -142,14 +147,60 @@ export function QrPanel({ path, titulo }: { path: string; titulo?: string }) {
   );
 }
 
-/** The 9:16 story image for a page, with ways to share it. */
-export function StoryPanel({
-  imagePath,
+type LoadedImage = { blob: Blob; url: string } | "failed";
+
+/**
+ * Fetches each format's image once, so what's shown is also what's
+ * shared or downloaded.
+ */
+function useSocialImages(paths: Record<SocialFormat, string>) {
+  const [images, setImages] = useState<
+    Partial<Record<SocialFormat, LoadedImage>>
+  >({});
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const urls: string[] = [];
+    for (const format of SOCIAL_FORMATS) {
+      fetch(paths[format], { signal: controller.signal })
+        .then(async (response) => {
+          if (!response.ok) {
+            throw new Error(`Image ${format}: ${response.status}`);
+          }
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          urls.push(url);
+          setImages((prev) => ({ ...prev, [format]: { blob, url } }));
+        })
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) return;
+          console.error(error);
+          setImages((prev) => ({ ...prev, [format]: "failed" }));
+        });
+    }
+    return () => {
+      controller.abort();
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [paths]);
+
+  return images;
+}
+
+// Every slide is this tall, so the dialog doesn't change size as you swipe.
+const SLIDE_HEIGHT = "min(55vh, 32rem)";
+
+/**
+ * A page's images for social media, one per size, side by side: swipe or
+ * pick a size, then share or download the one showing.
+ */
+export function SocialImagesPanel({
+  imagePaths,
   pagePath,
   titulo,
   shortLink,
 }: {
-  imagePath: string;
+  imagePaths: Record<SocialFormat, string>;
   pagePath: string;
   titulo?: string;
   /** For saved pages: the short link, for an Instagram link sticker. */
@@ -157,81 +208,144 @@ export function StoryPanel({
 }) {
   const origin = useOrigin();
   const canShare = useCanShare();
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const images = useSocialImages(imagePaths);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
 
-  async function storyFile() {
-    const response = await fetch(imagePath);
-    if (!response.ok) throw new Error(`Story image: ${response.status}`);
-    const blob = await response.blob();
-    return new File([blob], STORY_FILENAME, { type: "image/png" });
+  const format = SOCIAL_FORMATS[active];
+  const info = SOCIAL_FORMAT_INFO[format];
+  const image = images[format];
+  const loaded = image && image !== "failed" ? image : null;
+
+  function onScroll() {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const index = Math.round(scroller.scrollLeft / scroller.clientWidth);
+    setActive(Math.min(Math.max(index, 0), SOCIAL_FORMATS.length - 1));
   }
 
-  async function run(action: (file: File) => Promise<void> | void) {
-    setBusy(true);
-    try {
-      await action(await storyFile());
-    } catch (error) {
-      console.error(error);
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
+  function show(index: number) {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    scroller.scrollTo({
+      left: index * scroller.clientWidth,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  }
+
+  function file() {
+    if (!loaded) throw new Error("Image not loaded");
+    return new File(
+      [loaded.blob],
+      socialImageFilename(format, loaded.blob.type),
+      {
+        type: loaded.blob.type,
+      },
+    );
   }
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="relative aspect-[9/16] h-[min(55vh,32rem)] overflow-hidden rounded-lg border bg-muted">
-        {/* eslint-disable-next-line @next/next/no-img-element -- generated image */}
-        <img
-          src={imagePath}
-          alt={
-            titulo
-              ? `Imagen para historias de ${titulo}`
-              : "Imagen para historias"
-          }
-          className="h-full w-full object-cover"
-          onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
-        />
-        {!loaded && !failed && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <LoaderCircle className="size-6 animate-spin text-muted-foreground" />
-            <span className="sr-only">Generando imagen…</span>
-          </div>
-        )}
+    <div className="flex min-w-0 flex-col items-center gap-4">
+      <div
+        ref={scrollerRef}
+        onScroll={onScroll}
+        tabIndex={0}
+        aria-label="Tamaños de imagen"
+        className="flex w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-lg [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-scrollbar]:hidden"
+      >
+        {SOCIAL_FORMATS.map((f, i) => {
+          const { name, ratio, width, height } = SOCIAL_FORMAT_INFO[f];
+          const slide = images[f];
+          return (
+            <div
+              key={f}
+              role="group"
+              aria-roledescription="diapositiva"
+              aria-label={`${i + 1} de ${SOCIAL_FORMATS.length}: ${name}`}
+              className="flex w-full shrink-0 snap-center items-center justify-center"
+              style={{ height: SLIDE_HEIGHT }}
+            >
+              <div
+                className="relative overflow-hidden rounded-lg border bg-muted"
+                style={{
+                  aspectRatio: `${width} / ${height}`,
+                  width: `min(100%, calc(${SLIDE_HEIGHT} * ${width / height}))`,
+                }}
+              >
+                {slide && slide !== "failed" ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- generated image
+                  <img
+                    src={slide.url}
+                    alt={`Imagen ${name.toLowerCase()} (${ratio}) con los datos de pago${titulo ? ` de ${titulo}` : ""}`}
+                    className="h-full w-full object-cover"
+                  />
+                ) : slide === "failed" ? (
+                  <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-destructive">
+                    No pudimos generar esta imagen. Intenta de nuevo en un
+                    momento.
+                  </p>
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <LoaderCircle className="size-6 animate-spin text-muted-foreground" />
+                    <span className="sr-only">Generando imagen…</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
-      {failed ? (
-        <p className="text-center text-sm text-destructive">
-          No pudimos generar la imagen. Intenta de nuevo en un momento.
+
+      <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-wrap justify-center gap-1">
+          {SOCIAL_FORMATS.map((f, i) => (
+            <Button
+              key={f}
+              type="button"
+              size="sm"
+              variant={i === active ? "secondary" : "ghost"}
+              aria-pressed={i === active}
+              className="h-7 px-2.5 text-xs"
+              onClick={() => show(i)}
+            >
+              {SOCIAL_FORMAT_INFO[f].name}
+            </Button>
+          ))}
+        </div>
+        <p className="text-center text-sm text-muted-foreground">
+          {info.ratio} · {info.uses}
         </p>
-      ) : (
-        shortLink && (
-          <p className="max-w-sm text-center text-sm text-muted-foreground">
-            En Instagram, agrega un sticker de enlace con {shortLink} para que
-            puedan tocarlo.
-          </p>
-        )
+      </div>
+
+      {format === "historia" && shortLink && (
+        <p className="max-w-sm text-center text-sm text-muted-foreground">
+          En Instagram, agrega un sticker de enlace con {shortLink} para que
+          puedan tocarlo.
+        </p>
       )}
+
       <div className="grid w-full gap-2 sm:grid-cols-2">
         {canShare && (
           <Button
             className="sm:col-span-2"
-            disabled={busy || !loaded}
-            onClick={() =>
-              run((file) => shareFile(file, titulo, `${origin}${pagePath}`))
-            }
+            disabled={!loaded}
+            onClick={() => shareFile(file(), titulo, `${origin}${pagePath}`)}
           >
-            {busy ? <LoaderCircle className="animate-spin" /> : <Share2 />}
+            <Share2 />
             Compartir
           </Button>
         )}
         <Button
           variant="outline"
           className={canShare ? "" : "sm:col-span-2"}
-          disabled={busy || !loaded}
-          onClick={() => run((file) => downloadBlob(file, STORY_FILENAME))}
+          disabled={!loaded}
+          onClick={() => {
+            const f = file();
+            downloadBlob(f, f.name);
+          }}
         >
           <Download />
           Descargar imagen

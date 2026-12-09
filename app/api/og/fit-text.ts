@@ -1,7 +1,7 @@
 import { type Font as ParsedFont, parse } from "opentype.js";
 import type { CSSProperties } from "react";
 
-import type { Font } from "../historia/fonts";
+import type { Font } from "../imagen/fonts";
 
 /**
  * next/og lays text out but can't size it to fit a box, so we measure it
@@ -38,6 +38,17 @@ export class TextMeasurer {
   ascent(style: CSSProperties): number {
     const font = this.fontFor(style);
     return (font.ascender / font.unitsPerEm) * Number(style.fontSize);
+  }
+
+  /**
+   * Height in px of a line of text as next/og lays it out: the style's
+   * lineHeight times its size, or for "normal", ascender to descender.
+   */
+  lineHeight(style: CSSProperties): number {
+    const size = Number(style.fontSize);
+    if (typeof style.lineHeight === "number") return style.lineHeight * size;
+    const font = this.fontFor(style);
+    return ((font.ascender - font.descender) / font.unitsPerEm) * size;
   }
 
   private fontFor(style: CSSProperties) {
@@ -93,7 +104,8 @@ export function countLines(
   const space = (measure(" ") / 100) * size;
   let lines = 1;
   let line = 0;
-  for (const word of text.split(/\s+/).filter(Boolean)) {
+  // Breaks at spaces, but not no-break spaces (\s would include them).
+  for (const word of text.split(/[ \t\n]+/).filter(Boolean)) {
     const w = (measure(word) / 100) * size;
     if (w > width) return Infinity;
     if (line === 0) line = w;

@@ -15,7 +15,7 @@ export const PREVIEW_HEIGHT = 630;
  * Bump when the preview image's design changes. Apps cache previews by
  * URL, and this is part of every preview image's URL.
  */
-const PREVIEW_DESIGN = 3;
+const PREVIEW_DESIGN = 4;
 
 /** Payment pages carry someone's bank details; keep them out of search. */
 export const PAYMENT_PAGE_ROBOTS = { index: false, follow: false };

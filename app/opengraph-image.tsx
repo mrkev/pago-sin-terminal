@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { PREVIEW_HEIGHT, PREVIEW_WIDTH } from "@/lib/page-preview";
 
-import { storyFonts } from "./api/historia/fonts";
+import { imageFonts } from "./api/imagen/fonts";
 
 const TAGLINE = "Crea una página y un código QR para compartir tu CLABE.";
 
@@ -60,7 +60,7 @@ export default async function Image() {
     </div>,
     {
       ...size,
-      fonts: await storyFonts(
+      fonts: await imageFonts(
         "neutral",
         `CLABE.club Transferencia bancaria ${TAGLINE}`,
       ),

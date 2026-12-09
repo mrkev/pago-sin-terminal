@@ -26,8 +26,8 @@ async function googleFont(
   return { name: family, data, weight, style };
 }
 
-/** The fonts each style's story image uses. */
-export function storyFonts(estilo: Estilo, text: string): Promise<Font[]> {
+/** The fonts each style's generated images use. */
+export function imageFonts(estilo: Estilo, text: string): Promise<Font[]> {
   // Always include digits and common punctuation for the account number.
   // Some styles uppercase text with CSS, so include uppercase glyphs too.
   const chars = `${text}${text.toUpperCase()}0123456789 @·.,-/:¿?¡!`;
