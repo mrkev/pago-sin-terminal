@@ -33,7 +33,7 @@ export type PreviewLayout = {
 };
 
 // Space around the content, and between its parts. The bottom is roomier:
-// some apps (X, iMessage) lay the page's title over the bottom-left.
+// some apps (X, for one) lay the page title over the bottom-left.
 const PAD_X = 56;
 const PAD_TOP = 44;
 const PAD_BOTTOM = 100;
