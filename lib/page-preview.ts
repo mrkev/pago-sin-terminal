@@ -15,7 +15,7 @@ export const PREVIEW_HEIGHT = 630;
  * Bump when the preview image's design changes. Apps cache previews by
  * URL, and this is part of every preview image's URL.
  */
-const PREVIEW_DESIGN = 1;
+const PREVIEW_DESIGN = 2;
 
 /** Payment pages carry someone's bank details; keep them out of search. */
 export const PAYMENT_PAGE_ROBOTS = { index: false, follow: false };
@@ -101,6 +101,8 @@ export function paymentPageMetadata({
   const title = previewTitle({ titulo, nombre });
   const description = previewDescription({ nombre, bank });
   const who = nombre || titulo;
+  // Apps show this with the image, so it says what the link is for.
+  const previewHeading = `${title} – Transferencia bancaria`;
   return {
     metadataBase: origin,
     title,
@@ -111,7 +113,7 @@ export function paymentPageMetadata({
       siteName: "CLABE.club",
       locale: "es_MX",
       url: path,
-      title,
+      title: previewHeading,
       description,
       images: [
         {

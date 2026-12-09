@@ -105,7 +105,7 @@ describe("paymentPageMetadata", () => {
       robots: { index: false, follow: false },
       openGraph: {
         url: "/chaneque",
-        title: "Ana",
+        title: "Ana – Transferencia bancaria",
         description: "Datos para transferir a Ana · BBVA México.",
         siteName: "CLABE.club",
         locale: "es_MX",

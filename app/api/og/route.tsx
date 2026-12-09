@@ -15,7 +15,9 @@ import { asEstilo } from "@/lib/saved-page";
 import { pageBySlug } from "@/lib/supabase/pages";
 
 import { storyFonts } from "../historia/fonts";
-import { type PreviewData, PreviewImage } from "./preview-image";
+import { THEMES } from "../historia/story-image";
+import { TextMeasurer } from "./fit-text";
+import { type PreviewData, PreviewImage, previewLayout } from "./preview-image";
 
 /**
  * The link preview (Open Graph) image of a payment page.
@@ -50,14 +52,22 @@ export async function GET(request: NextRequest) {
     data.bank,
     data.cuentaLabel,
     data.cuenta,
-    "Transferencia bancaria Nombre Banco",
+    "Nombre Banco",
   ].join(" ");
-  const image = new ImageResponse(<PreviewImage data={data} />, {
-    width: PREVIEW_WIDTH,
-    height: PREVIEW_HEIGHT,
-    fonts: await storyFonts(data.estilo, text),
-    headers: { "Cache-Control": cacheControl },
-  });
+  const fonts = await storyFonts(data.estilo, text);
+  const layout = previewLayout(
+    data,
+    new TextMeasurer(fonts, THEMES[data.estilo].font),
+  );
+  const image = new ImageResponse(
+    <PreviewImage data={data} layout={layout} />,
+    {
+      width: PREVIEW_WIDTH,
+      height: PREVIEW_HEIGHT,
+      fonts,
+      headers: { "Cache-Control": cacheControl },
+    },
+  );
   if (!data.fondoUrl) return image;
 
   // A photo makes a heavy PNG, and WhatsApp drops previews over ~300 KB.

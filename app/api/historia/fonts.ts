@@ -1,6 +1,6 @@
 import type { Estilo } from "@/lib/estilos";
 
-type Font = {
+export type Font = {
   name: string;
   data: ArrayBuffer;
   weight: 400 | 500 | 600 | 700 | 800;
