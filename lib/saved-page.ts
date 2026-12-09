@@ -75,7 +75,7 @@ export function formToPageRow(
   return {
     owner_id: ownerId,
     slug: form.slug,
-    titulo: form.titulo,
+    titulo: form.titulo || null,
     cuenta: form.cuenta,
     // Only cards need a bank; a CLABE encodes its own.
     banco: tipoCuenta(form.cuenta) === "tarjeta" ? form.banco : null,
@@ -93,7 +93,7 @@ export function formToPageRow(
 /** Editor values for a saved row; nulls become blanks. */
 export function pageRowToForm(row: Tables<"pages">): EditorForm {
   return {
-    titulo: row.titulo,
+    titulo: row.titulo ?? "",
     cuenta: row.cuenta,
     banco: row.banco ?? "",
     nombre: row.nombre,

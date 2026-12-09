@@ -79,7 +79,7 @@ async function savedPageStory(
   return {
     ...cuentaFields(page.cuenta, page.banco ?? undefined),
     estilo: asEstilo(page.estilo),
-    titulo: page.titulo,
+    titulo: page.titulo || undefined,
     nombre: page.nombre,
     whatsapp: formatPhone(page.whatsapp),
     socials: SOCIALS.flatMap((s) =>
@@ -102,7 +102,7 @@ function linkStory(params: URLSearchParams, origin: string): StoryData | null {
   return {
     ...cuentaFields(page.cuenta, page.banco),
     estilo: asEstilo(page.estilo),
-    titulo: page.titulo ?? "Datos de pago",
+    titulo: page.titulo,
     nombre: page.nombre,
     whatsapp: formatPhone(page.whatsapp),
     socials: [],

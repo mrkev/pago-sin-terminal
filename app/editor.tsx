@@ -90,10 +90,10 @@ function saveDraft(values: Partial<EditorForm>) {
   }
 }
 
-/** Sections open by default: everything that works without an account. */
-const DEFAULT_OPEN_SECTIONS = ["datos", "estilo"];
-
-/** Which section each field lives in, to open it when it has an error. */
+/**
+ * Which section each field lives in, to open it when it has an error. In
+ * the order they appear, so the first error shown is the first on screen.
+ */
 const FIELD_SECTION: Record<keyof EditorForm, string> = {
   titulo: "datos",
   cuenta: "datos",
@@ -101,13 +101,15 @@ const FIELD_SECTION: Record<keyof EditorForm, string> = {
   nombre: "datos",
   estilo: "estilo",
   whatsapp: "comprobante",
+  logo: "marca",
+  fondo: "marca",
   instagram: "redes",
   tiktok: "redes",
   facebook: "redes",
   slug: "enlace",
-  logo: "marca",
-  fondo: "marca",
 };
+
+const FIELD_ORDER = Object.keys(FIELD_SECTION) as (keyof EditorForm)[];
 
 const noopSubscribe = () => () => {};
 
@@ -164,18 +166,19 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
     kind: "qr" | "historia";
     pagePath: string;
     storyPath: string;
-    titulo: string;
+    titulo?: string;
     saved: boolean;
   } | null>(null);
 
-  const [openSections, setOpenSections] = useState(
-    user ? [...DEFAULT_OPEN_SECTIONS, "enlace"] : DEFAULT_OPEN_SECTIONS,
-  );
+  // One section open at a time ("" for none), starting with the essentials.
+  const [openSection, setOpenSection] = useState("datos");
 
-  function openSectionsFor(fields: (keyof EditorForm)[]) {
-    const sections = fields.map((field) => FIELD_SECTION[field]);
-    setOpenSections((open) => [...new Set([...open, ...sections])]);
-    if (fields[0]) requestAnimationFrame(() => form.setFocus(fields[0]));
+  /** Opens the section of the first of these fields and focuses it. */
+  function showField(fields: (keyof EditorForm)[]) {
+    const field = FIELD_ORDER.find((f) => fields.includes(f));
+    if (!field) return;
+    setOpenSection(FIELD_SECTION[field]);
+    requestAnimationFrame(() => form.setFocus(field));
   }
 
   /** Saves the page (signed in). Returns its slug, or null on failure. */
@@ -193,7 +196,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
     }
     if (result.field) {
       form.setError(result.field, { message: result.message });
-      openSectionsFor([result.field]);
+      showField([result.field]);
     } else {
       setSaveError(result.message);
     }
@@ -212,7 +215,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
           kind,
           pagePath: paymentPagePath(link),
           storyPath: linkStoryImagePath(link),
-          titulo: data.titulo,
+          titulo: data.titulo || undefined,
           saved: false,
         });
         return;
@@ -224,7 +227,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
         pagePath: `/${slug}`,
         // Saved pages change; a fresh URL avoids a stale cached image.
         storyPath: `${savedStoryImagePath(slug)}&v=${Date.now()}`,
-        titulo: data.titulo,
+        titulo: data.titulo || undefined,
         saved: true,
       });
     }, onInvalid)();
@@ -238,7 +241,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
 
   // Errors can be in a collapsed section: open it and focus the field.
   function onInvalid(errors: FieldErrors<EditorForm>) {
-    openSectionsFor(Object.keys(errors) as (keyof EditorForm)[]);
+    showField(Object.keys(errors) as (keyof EditorForm)[]);
   }
 
   function fillExampleData() {
@@ -270,9 +273,10 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
             className="lg:col-start-1 lg:row-start-1"
           >
             <Accordion
-              type="multiple"
-              value={openSections}
-              onValueChange={setOpenSections}
+              type="single"
+              collapsible
+              value={openSection}
+              onValueChange={setOpenSection}
               className="space-y-3"
             >
               <EditorSection
@@ -296,7 +300,12 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                   name="titulo"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Encabezado</FormLabel>
+                      <FormLabel>
+                        Encabezado{" "}
+                        <span className="font-normal text-muted-foreground">
+                          (opcional)
+                        </span>
+                      </FormLabel>
                       <FormControl>
                         <Input
                           placeholder="Ej. Café Ejemplar"
@@ -307,8 +316,8 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                         />
                       </FormControl>
                       <FormDescription>
-                        Puede ser el nombre de tu negocio o cualquier título que
-                        quieras
+                        El nombre de tu negocio o cualquier título. Si lo dejas
+                        vacío, tu página no lleva encabezado
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -585,7 +594,9 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                   control={form.control}
                   name="slug"
                   render={({ field }) => {
-                    const suggestion = suggestSlug(values.titulo ?? "");
+                    const suggestion = suggestSlug(
+                      values.titulo || values.nombre || "",
+                    );
                     const changingSavedLink =
                       saved !== null && field.value !== saved.slug;
                     return (
@@ -666,7 +677,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
             <PaymentCard
               variant="preview"
               cuenta={cuenta || "000000000000000000"}
-              titulo={values.titulo || "Tu negocio"}
+              titulo={values.titulo}
               nombre={values.nombre || "Tu nombre"}
               banco={values.banco}
               whatsapp={
@@ -759,7 +770,8 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
           open={output !== null}
           onOpenChange={(open) => !open && setOutput(null)}
         >
-          <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-md">
+          {/* grid-cols-1 keeps the long link from widening the dialog. */}
+          <DialogContent className="max-h-[92dvh] grid-cols-1 overflow-y-auto sm:max-w-md">
             {output?.kind === "qr" && (
               <>
                 <DialogHeader>

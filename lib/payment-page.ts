@@ -17,10 +17,10 @@ import { DEFAULT_ESTILO, ESTILOS } from "./estilos";
  * gets encoded in printed QR codes, so treat its shape as a public format.
  */
 
+/** The page's heading, such as a business name. Blank means no heading. */
 export const tituloSchema = z
   .string()
   .trim()
-  .min(1, { message: "El encabezado es requerido" })
   .max(60, { message: "Máximo 60 caracteres" });
 
 export const cuentaSchema = z
@@ -130,7 +130,7 @@ export type PaymentLink = z.infer<typeof paymentLinkSchema>;
 export function formToLink(form: PaymentForm): PaymentLink {
   return {
     cuenta: form.cuenta,
-    titulo: form.titulo,
+    titulo: form.titulo || undefined,
     nombre: form.nombre,
     banco: tipoCuenta(form.cuenta) === "tarjeta" ? form.banco : undefined,
     whatsapp: form.whatsapp || undefined,

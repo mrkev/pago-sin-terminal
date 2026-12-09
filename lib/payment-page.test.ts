@@ -165,6 +165,18 @@ describe("paymentFormSchema", () => {
     expect(formToLink(result.data!).banco).toBeUndefined();
   });
 
+  it("treats the heading as optional", () => {
+    const base = { ...form, cuenta: CLABE };
+    for (const titulo of ["", "   "]) {
+      const link = formToLink(paymentFormSchema.parse({ ...base, titulo }));
+      expect(link.titulo).toBeUndefined();
+      expect(paymentPagePath(link)).not.toContain("t=");
+    }
+    expect(
+      paymentFormSchema.safeParse({ ...base, titulo: "a".repeat(61) }).success,
+    ).toBe(false);
+  });
+
   it("treats WhatsApp as optional but validates it when given", () => {
     const base = { ...form, cuenta: CLABE };
     expect(formToLink(paymentFormSchema.parse(base)).whatsapp).toBeUndefined();

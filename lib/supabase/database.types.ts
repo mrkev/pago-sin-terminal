@@ -32,7 +32,7 @@ export type Database = {
           owner_id: string
           slug: string
           tiktok: string | null
-          titulo: string
+          titulo: string | null
           updated_at: string
           whatsapp: string | null
         }
@@ -50,7 +50,7 @@ export type Database = {
           owner_id?: string
           slug: string
           tiktok?: string | null
-          titulo: string
+          titulo?: string | null
           updated_at?: string
           whatsapp?: string | null
         }
@@ -68,7 +68,7 @@ export type Database = {
           owner_id?: string
           slug?: string
           tiktok?: string | null
-          titulo?: string
+          titulo?: string | null
           updated_at?: string
           whatsapp?: string | null
         }

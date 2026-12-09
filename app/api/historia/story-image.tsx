@@ -5,7 +5,8 @@ import type { Estilo } from "@/lib/estilos";
 /** Everything a story image shows, already formatted. */
 export type StoryData = {
   estilo: Estilo;
-  titulo: string;
+  /** The page's heading; none if blank. */
+  titulo?: string;
   nombre?: string;
   bank?: string;
   cuentaLabel: string;
@@ -203,18 +204,20 @@ export function StoryImage({ data }: { data: StoryData }) {
               style={{ maxWidth: 560, objectFit: "contain" }}
             />
           )}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              textAlign: "center",
-              color: headerColor,
-              ...theme.title,
-              ...(overPhoto ? { color: "#ffffff" } : {}),
-            }}
-          >
-            {data.titulo}
-          </div>
+          {data.titulo && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                textAlign: "center",
+                color: headerColor,
+                ...theme.title,
+                ...(overPhoto ? { color: "#ffffff" } : {}),
+              }}
+            >
+              {data.titulo}
+            </div>
+          )}
           <div
             style={{
               display: "flex",

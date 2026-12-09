@@ -37,7 +37,7 @@ function useCanShare() {
 }
 
 /** Shares a file through the system share sheet, falling back to a link. */
-async function shareFile(file: File, title: string, url: string) {
+async function shareFile(file: File, title = "Datos de pago", url: string) {
   try {
     const withFile = { title, text: url, files: [file] };
     await navigator.share(
@@ -87,7 +87,7 @@ function CopyLinkButton({ url }: { url: string }) {
 }
 
 /** The QR code for a page, with ways to share it. */
-export function QrPanel({ path, titulo }: { path: string; titulo: string }) {
+export function QrPanel({ path, titulo }: { path: string; titulo?: string }) {
   const origin = useOrigin();
   const canShare = useCanShare();
   const url = `${origin}${path}`;
@@ -151,7 +151,7 @@ export function StoryPanel({
 }: {
   imagePath: string;
   pagePath: string;
-  titulo: string;
+  titulo?: string;
   /** For saved pages: the short link, for an Instagram link sticker. */
   shortLink?: string;
 }) {
@@ -186,7 +186,11 @@ export function StoryPanel({
         {/* eslint-disable-next-line @next/next/no-img-element -- generated image */}
         <img
           src={imagePath}
-          alt={`Imagen para historias de ${titulo}`}
+          alt={
+            titulo
+              ? `Imagen para historias de ${titulo}`
+              : "Imagen para historias"
+          }
           className="h-full w-full object-cover"
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}

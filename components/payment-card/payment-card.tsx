@@ -66,7 +66,12 @@ export function PaymentCard({
             // eslint-disable-next-line @next/next/no-img-element -- user-uploaded, already resized
             <img className="pc-logo" src={logoUrl} alt="" />
           )}
-          <h1 className="pc-title">{titulo || "Datos de pago"}</h1>
+          {titulo ? (
+            <h1 className="pc-title">{titulo}</h1>
+          ) : (
+            // No heading to show, but the page still needs one.
+            <h1 className="sr-only">Datos de pago</h1>
+          )}
           <p className="pc-subtitle">Transferencia bancaria</p>
         </header>
 

@@ -120,6 +120,7 @@ describe("saved page form", () => {
     });
     const back = pageRowToForm({
       ...row,
+      titulo: "Chaneque",
       id: 1,
       owner_id: "user-1",
       banco: null,
@@ -138,6 +139,31 @@ describe("saved page form", () => {
       instagram: "chaneque.studio",
       estilo: "neutral",
     });
+  });
+
+  it("stores a blank heading as null, and reads it back as blank", () => {
+    const untitled = { ...form, titulo: "" };
+    expect(savedPageFormSchema.safeParse(untitled).success).toBe(true);
+    const row = formToPageRow(untitled, "user-1");
+    expect(row.titulo).toBeNull();
+    expect(
+      pageRowToForm({
+        ...row,
+        titulo: null,
+        id: 1,
+        owner_id: "user-1",
+        banco: null,
+        whatsapp: null,
+        estilo: "neutral",
+        instagram: null,
+        tiktok: null,
+        facebook: null,
+        logo_path: null,
+        fondo_path: null,
+        created_at: "",
+        updated_at: "",
+      }).titulo,
+    ).toBe("");
   });
 
   it("detects changes regardless of key order", () => {

@@ -22,7 +22,7 @@ const loadPage = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await loadPage((await params).slug);
   return {
-    title: page?.titulo ?? "Página no encontrada",
+    title: page ? page.titulo || "Datos de pago" : "Página no encontrada",
     description: "Usa estos datos para pagar por transferencia.",
     // These pages carry someone's bank details; keep them out of search.
     robots: { index: false, follow: false },
@@ -37,7 +37,7 @@ export default async function SavedPaymentPage({ params }: Props) {
     <PaymentCard
       variant="page"
       cuenta={page.cuenta}
-      titulo={page.titulo}
+      titulo={page.titulo || undefined}
       nombre={page.nombre}
       banco={page.banco ?? undefined}
       whatsapp={page.whatsapp ?? undefined}
