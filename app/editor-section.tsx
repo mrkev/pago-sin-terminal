@@ -14,14 +14,12 @@ import { Button } from "@/components/ui/button";
 export function EditorSection({
   value,
   title,
-  description,
   locked = false,
   optional = false,
   children,
 }: {
   value: string;
   title: string;
-  description: string;
   /** Needs an account; shows a badge and a sign-up prompt. */
   locked?: boolean;
   /** Free but not needed; shows an "Opcional" badge. */
@@ -32,12 +30,7 @@ export function EditorSection({
     <AccordionItem value={value} className="rounded-xl border last:border-b">
       <AccordionTrigger className="items-center px-4 py-3 hover:no-underline">
         <div className="flex flex-1 items-center justify-between gap-3">
-          <div>
-            <div className="text-base font-medium">{title}</div>
-            <div className="text-xs font-normal text-muted-foreground">
-              {description}
-            </div>
-          </div>
+          <span className="text-base font-medium">{title}</span>
           <Badge locked={locked} optional={optional} />
         </div>
       </AccordionTrigger>
@@ -54,24 +47,19 @@ export function EditorSection({
  */
 export function EditorSubsection({
   title,
-  description,
   locked = false,
   optional = false,
   children,
 }: {
   title: string;
-  description: string;
   locked?: boolean;
   optional?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <section className="space-y-4 border-t pt-6">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-medium">{title}</h3>
-          <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-medium">{title}</h3>
         <Badge locked={locked} optional={optional} />
       </div>
       {locked ? <LockedContent>{children}</LockedContent> : children}

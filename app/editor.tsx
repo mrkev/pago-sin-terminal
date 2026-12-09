@@ -279,11 +279,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
               onValueChange={setOpenSection}
               className="space-y-3"
             >
-              <EditorSection
-                value="datos"
-                title="Datos de pago"
-                description="Lo que necesita quien te paga"
-              >
+              <EditorSection value="datos" title="Datos de pago">
                 <div className="flex justify-end">
                   <Button
                     type="button"
@@ -423,11 +419,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                 />
               </EditorSection>
 
-              <EditorSection
-                value="estilo"
-                title="Estilo"
-                description="Diseño, logo y foto de fondo"
-              >
+              <EditorSection value="estilo" title="Estilo">
                 <FormField
                   control={form.control}
                   name="estilo"
@@ -467,7 +459,6 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
 
                 <EditorSubsection
                   title="Tu marca"
-                  description="Tu logo y una foto de fondo"
                   locked={!user}
                   optional={!!user}
                 >
@@ -515,7 +506,6 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
               <EditorSection
                 value="comprobante"
                 title="Comprobante por WhatsApp"
-                description="Recibe los comprobantes de pago en tu WhatsApp"
                 optional
               >
                 <FormField
@@ -548,7 +538,6 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
               <EditorSection
                 value="redes"
                 title="Redes sociales"
-                description="Instagram, TikTok, Facebook"
                 locked={!user}
                 optional={!!user}
               >
@@ -588,7 +577,6 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
               <EditorSection
                 value="enlace"
                 title="Enlace personalizado"
-                description={`${host}/${values.slug || "tu-negocio"}`}
                 locked={!user}
               >
                 <FormField
