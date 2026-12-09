@@ -20,11 +20,7 @@ export class TextMeasurer {
   width(text: string, style: CSSProperties): number {
     const shown =
       style.textTransform === "uppercase" ? text.toUpperCase() : text;
-    const font = this.font(
-      String(style.fontFamily ?? this.defaultFamily),
-      Number(style.fontWeight ?? 400),
-      style.fontStyle === "italic" ? "italic" : "normal",
-    );
+    const font = this.fontFor(style);
     // Glyph by glyph: opentype.js's own measuring applies ligature rules,
     // and throws on some it doesn't support (Inter has them). Ligatures and
     // kerning change widths by a percent or two; callers leave a margin.
@@ -33,6 +29,23 @@ export class TextMeasurer {
     const spacing =
       Number(style.letterSpacing ?? 0) * Math.max(0, [...shown].length - 1);
     return (units / font.unitsPerEm) * Number(style.fontSize) + spacing;
+  }
+
+  /**
+   * Distance in px from the top of a line to the text's baseline, with
+   * "normal" line height (next/og's default), in a style with a px size.
+   */
+  ascent(style: CSSProperties): number {
+    const font = this.fontFor(style);
+    return (font.ascender / font.unitsPerEm) * Number(style.fontSize);
+  }
+
+  private fontFor(style: CSSProperties) {
+    return this.font(
+      String(style.fontFamily ?? this.defaultFamily),
+      Number(style.fontWeight ?? 400),
+      style.fontStyle === "italic" ? "italic" : "normal",
+    );
   }
 
   /** The loaded font closest to what was asked for, as next/og picks. */
@@ -67,12 +80,36 @@ export function sized(style: CSSProperties, fontSize: number): CSSProperties {
 }
 
 /**
+ * How many lines text wraps into (at spaces) at a font size and width, or
+ * Infinity if a word is wider than the width. `measure` gives a string's
+ * width at font size 100; widths scale linearly with font size.
+ */
+export function countLines(
+  text: string,
+  measure: (text: string) => number,
+  size: number,
+  width: number,
+): number {
+  const space = (measure(" ") / 100) * size;
+  let lines = 1;
+  let line = 0;
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const w = (measure(word) / 100) * size;
+    if (w > width) return Infinity;
+    if (line === 0) line = w;
+    else if (line + space + w <= width) line += space + w;
+    else {
+      lines++;
+      line = w;
+    }
+  }
+  return lines;
+}
+
+/**
  * The largest whole font size between min and max at which text wraps
- * (at spaces) into at most maxLines lines of the given width, and those
- * lines fit in the given height. Returns min if nothing fits.
- *
- * `measure` gives a string's width at font size 100; widths scale
- * linearly with font size.
+ * into at most maxLines lines of the given width, and those lines fit in
+ * the given height. Returns min if nothing fits.
  */
 export function fitLines(
   text: string,
@@ -93,26 +130,16 @@ export function fitLines(
     max: number;
   },
 ): number {
-  const words = text.split(/\s+/).filter(Boolean);
-  const wordWidths = words.map((word) => measure(word) / 100);
-  const spaceWidth = measure(" ") / 100;
-
-  function fits(size: number): boolean {
-    let lines = 1;
-    let line = 0;
-    for (const unit of wordWidths) {
-      const word = unit * size;
-      if (word > width) return false;
-      if (line === 0) line = word;
-      else if (line + spaceWidth * size + word <= width) {
-        line += spaceWidth * size + word;
-      } else {
-        lines++;
-        line = word;
-      }
-    }
+  // Measure each piece once; countLines would measure per size.
+  const widths = new Map<string, number>();
+  const cached = (t: string) => {
+    if (!widths.has(t)) widths.set(t, measure(t));
+    return widths.get(t)!;
+  };
+  const fits = (size: number) => {
+    const lines = countLines(text, cached, size, width);
     return lines <= maxLines && lines * lineHeight * size <= height;
-  }
+  };
 
   if (!fits(min)) return min;
   let lo = min;

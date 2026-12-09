@@ -4,7 +4,7 @@ import type { Estilo } from "@/lib/estilos";
 import { PREVIEW_HEIGHT, PREVIEW_WIDTH } from "@/lib/page-preview";
 
 import { THEMES, type Theme } from "../historia/story-image";
-import { type TextMeasurer, fitLines, sized } from "./fit-text";
+import { type TextMeasurer, countLines, fitLines, sized } from "./fit-text";
 
 /** Everything a link preview image shows, already formatted. */
 export type PreviewData = {
@@ -25,18 +25,31 @@ export type PreviewLayout = {
   titleSize: number;
   /** Detail text size, relative to the story image's. */
   detailScale: number;
+  /** Widths of the details' columns. */
+  labelWidth: number;
+  valueWidth: number;
+  /** Per detail row: top margins that put label and value on one baseline. */
+  offsets: { label: number; value: number }[];
 };
 
-// Space around the content, and between its parts.
+// Space around the content, and between its parts. The bottom is roomier:
+// some apps (X, iMessage) lay the page's title over the bottom-left.
 const PAD_X = 56;
-const PAD_TOP = 48;
-const PAD_BOTTOM = 48;
-const GAP = 24;
+const PAD_TOP = 44;
+const PAD_BOTTOM = 100;
+const GAP = 28;
 const CONTENT_WIDTH = PREVIEW_WIDTH - 2 * PAD_X;
-const PANEL_PAD_X = 48;
-const PANEL_PAD_Y = 28;
-const FIELD_GAP = 48;
+const CONTENT_HEIGHT = PREVIEW_HEIGHT - PAD_TOP - PAD_BOTTOM;
+const PANEL_PAD_X = 44;
+const PANEL_PAD_Y = 24;
+const COLUMN_GAP = 40;
+const ROW_GAP = 8;
 const LOGO_HEIGHT = 96;
+/** Sizes relative to the story image's: heading and details. */
+const TITLE_SCALE = { min: 0.4, max: 1.2 };
+const DETAIL_SCALE = { min: 0.55, max: 1.25 };
+/** With a heading, the details take at most this share of the height. */
+const DETAILS_SHARE = 0.6;
 /** About what "normal" line height comes to in these fonts. */
 const NORMAL_LINE_HEIGHT = 1.25;
 /** Measurement can differ slightly from how next/og breaks lines. */
@@ -49,7 +62,7 @@ function headingOf(data: PreviewData) {
   return data.titulo || data.nombre;
 }
 
-/** The details row; the name is left out when it's already the heading. */
+/** The detail rows; the name is left out when it's already the heading. */
 function fieldsOf(data: PreviewData): Field[] {
   return [
     data.titulo && data.nombre && { label: "Nombre", value: data.nombre },
@@ -65,9 +78,9 @@ function valueStyle(theme: Theme, field: Field): CSSProperties {
 const fontSize = (style: CSSProperties) => Number(style.fontSize);
 
 /**
- * Sizes text to fill the image: the details as one row across the full
- * width, as large as fits (up to the story image's size), and the heading
- * as large as fits in two lines in the height that's left.
+ * Sizes text to fill the image. The details are a table, label then value
+ * on each row, as large as fits in the width and their share of the
+ * height. The heading is as large as fits in two lines in what's left.
  */
 export function previewLayout(
   data: PreviewData,
@@ -75,53 +88,98 @@ export function previewLayout(
 ): PreviewLayout {
   const theme = THEMES[data.estilo];
   const fields = fieldsOf(data);
-
-  // Each field is as wide as its label or its value, whichever is wider.
-  const widths = fields.map((field) =>
-    Math.max(
-      measurer.width(field.label, theme.label),
-      measurer.width(field.value, valueStyle(theme, field)),
-    ),
-  );
-  const total = widths.reduce((a, b) => a + b, 0);
-  const available =
-    (CONTENT_WIDTH - 2 * PANEL_PAD_X - FIELD_GAP * (fields.length - 1)) *
-    SAFETY;
-  const detailScale = Math.min(1, Math.max(0.5, available / total));
-  // Past the smallest size, the row wraps.
-  const rows = total * detailScale > available ? 2 : 1;
-  const panelHeight =
-    2 * PANEL_PAD_Y +
-    rows *
-      (fontSize(theme.label) + fontSize(theme.value)) *
-      detailScale *
-      NORMAL_LINE_HEIGHT +
-    (rows - 1) * 20;
-
   const heading = headingOf(data);
-  if (!heading) return { titleSize: 0, detailScale };
+  const logoHeight = data.logoUrl ? LOGO_HEIGHT + GAP : 0;
+  const innerWidth = CONTENT_WIDTH - 2 * PANEL_PAD_X;
+  const maxPanelHeight =
+    (CONTENT_HEIGHT - logoHeight) * (heading ? DETAILS_SHARE : 1);
 
-  const titleHeight =
-    PREVIEW_HEIGHT -
-    PAD_TOP -
-    PAD_BOTTOM -
-    panelHeight -
-    GAP -
-    (data.logoUrl ? LOGO_HEIGHT + GAP : 0);
+  /** The details at a scale, or null if they don't fit. */
+  function detailsAt(scale: number) {
+    const label = sized(theme.label, fontSize(theme.label) * scale);
+    const labelColumn = Math.ceil(
+      Math.max(...fields.map((f) => measurer.width(f.label, label))),
+    );
+    const maxValueColumn = innerWidth - COLUMN_GAP - labelColumn;
+    const values = fields.map((f) =>
+      sized(valueStyle(theme, f), fontSize(theme.value) * scale),
+    );
+    const widest = Math.max(
+      ...fields.map((f, i) => measurer.width(f.value, values[i])),
+    );
+    // As wide as the widest value, unless that's too wide: then the long
+    // values (a name, a bank) wrap within it, so it needs a set width.
+    const valueColumn = Math.floor(Math.min(widest / SAFETY, maxValueColumn));
+    const lines = fields.map((f, i) =>
+      countLines(
+        f.value,
+        (text) => measurer.width(text, sized(values[i], 100)),
+        Number(values[i].fontSize),
+        valueColumn * SAFETY,
+      ),
+    );
+    // The account number never wraps; anything else, up to two lines.
+    if (fields.some((f, i) => lines[i] > (f.mono ? 1 : 2))) return null;
+    const lineCount = lines.reduce((a, b) => a + b, 0);
+    const height =
+      2 * PANEL_PAD_Y +
+      lineCount * fontSize(theme.value) * scale * NORMAL_LINE_HEIGHT +
+      ROW_GAP * (fields.length - 1);
+    if (height > maxPanelHeight) return null;
+    return {
+      scale,
+      labelColumn,
+      valueColumn,
+      height,
+      // Rows are top-aligned; push down whichever text sits higher so
+      // label and value share a baseline.
+      offsets: fields.map((_, i) => {
+        const drop = measurer.ascent(values[i]) - measurer.ascent(label);
+        return { label: Math.max(0, drop), value: Math.max(0, -drop) };
+      }),
+    };
+  }
+
+  // The largest scale that fits, trying from the top in small steps.
+  let details = null;
+  for (
+    let scale = DETAIL_SCALE.max;
+    scale >= DETAIL_SCALE.min && !details;
+    scale -= 0.025
+  ) {
+    details = detailsAt(scale);
+  }
+  // Nothing fits (extremely long text): the smallest size, overflowing.
+  details ??= detailsAt(DETAIL_SCALE.min) ?? {
+    scale: DETAIL_SCALE.min,
+    labelColumn: Math.ceil(innerWidth * 0.25),
+    valueColumn: Math.floor(innerWidth * 0.75 - COLUMN_GAP),
+    height: maxPanelHeight,
+    offsets: fields.map(() => ({ label: 0, value: 0 })),
+  };
+
+  const layout = {
+    detailScale: details.scale,
+    labelWidth: details.labelColumn,
+    valueWidth: details.valueColumn,
+    offsets: details.offsets,
+  };
+  if (!heading) return { ...layout, titleSize: 0 };
+
   const base = fontSize(theme.title);
   const titleSize = fitLines(
     heading,
     (text) => measurer.width(text, sized(theme.title, 100)),
     {
       width: CONTENT_WIDTH * SAFETY,
-      height: titleHeight,
+      height: CONTENT_HEIGHT - details.height - GAP - logoHeight,
       lineHeight: Number(theme.title.lineHeight ?? 1.2),
       maxLines: 2,
-      min: Math.round(base * 0.4),
-      max: Math.round(base * 1.6),
+      min: Math.round(base * TITLE_SCALE.min),
+      max: Math.round(base * TITLE_SCALE.max),
     },
   );
-  return { titleSize, detailScale };
+  return { ...layout, titleSize };
 }
 
 /** A 1200×630 link preview of a payment page, for next/og. */
@@ -136,7 +194,7 @@ export function PreviewImage({
   const overPhoto = Boolean(data.fondoUrl);
   const heading = headingOf(data);
   const fields = fieldsOf(data);
-  const { titleSize, detailScale } = layout;
+  const { titleSize, detailScale, labelWidth, valueWidth, offsets } = layout;
 
   return (
     <div
@@ -237,22 +295,28 @@ export function PreviewImage({
         <div
           style={{
             display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-around",
-            gap: `20px ${FIELD_GAP}px`,
-            width: "100%",
+            flexDirection: "column",
+            gap: ROW_GAP,
+            maxWidth: "100%",
             padding: `${PANEL_PAD_Y}px ${PANEL_PAD_X}px`,
             ...theme.panel,
           }}
         >
-          {fields.map((field) => (
+          {fields.map((field, i) => (
             <div
               key={field.label}
-              style={{ display: "flex", flexDirection: "column", gap: 4 }}
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: COLUMN_GAP,
+              }}
             >
               <div
                 style={{
                   display: "flex",
+                  flexShrink: 0,
+                  width: labelWidth,
+                  marginTop: offsets[i].label,
                   ...sized(theme.label, fontSize(theme.label) * detailScale),
                 }}
               >
@@ -261,6 +325,10 @@ export function PreviewImage({
               <div
                 style={{
                   display: "flex",
+                  flexShrink: 0,
+                  width: valueWidth,
+                  marginTop: offsets[i].value,
+                  wordBreak: "break-word",
                   ...sized(
                     valueStyle(theme, field),
                     fontSize(theme.value) * detailScale,

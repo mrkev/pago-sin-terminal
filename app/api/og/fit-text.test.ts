@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fitLines, sized } from "./fit-text";
+import { countLines, fitLines, sized } from "./fit-text";
 
 // A monospace stand-in: each character is 0.5em wide.
 const measure = (text: string) => text.length * 50;
@@ -45,6 +45,18 @@ describe("fitLines", () => {
     expect(
       fitLines("a".repeat(100), measure, { ...opts, width: 100, height: 100 }),
     ).toBe(10);
+  });
+});
+
+describe("countLines", () => {
+  it("wraps at spaces, and flags a word wider than the width", () => {
+    // At size 100 each character is 50px wide: "Ana Prueba" is 500px.
+    expect(countLines("Ana Prueba", measure, 100, 500)).toBe(1);
+    expect(countLines("Ana Prueba", measure, 100, 499)).toBe(2);
+    expect(countLines("Ana Prueba", measure, 50, 250)).toBe(1);
+    expect(countLines("Supercalifragilistic", measure, 100, 600)).toBe(
+      Infinity,
+    );
   });
 });
 
