@@ -2,14 +2,27 @@ import type { Metadata } from "next";
 import { Analytics } from "@/components/analytics";
 
 import { ThemeProvider } from "@/components/theme-provider";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
+const DESCRIPTION = "Crea una página y un código QR para compartir tu CLABE.";
+
 export const metadata: Metadata = {
+  metadataBase: SITE_URL,
   title: {
     default: "CLABE.club",
     template: "%s · CLABE.club",
   },
-  description: "Crea una página y un código QR para compartir tu CLABE.",
+  description: DESCRIPTION,
+  // Payment pages set their own; this is for the home page.
+  openGraph: {
+    type: "website",
+    siteName: "CLABE.club",
+    locale: "es_MX",
+    title: "CLABE.club",
+    description: DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

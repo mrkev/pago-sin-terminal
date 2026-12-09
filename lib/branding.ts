@@ -19,6 +19,16 @@ export function brandingUrl(path: string): string {
   return `${SUPABASE_URL}/storage/v1/object/public/${BRANDING_BUCKET}/${path}`;
 }
 
+/**
+ * Public URL of a stored image that next/og can draw, or undefined. It
+ * can't draw WebP (it renders blank), which older uploads used.
+ */
+export function drawableBrandingUrl(
+  path: string | null | undefined,
+): string | undefined {
+  return path && !path.endsWith(".webp") ? brandingUrl(path) : undefined;
+}
+
 /** A new, unique path in the user's folder. */
 export function newBrandingPath(
   userId: string,

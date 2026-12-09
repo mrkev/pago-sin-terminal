@@ -25,7 +25,7 @@ export type StoryData = {
   linkText?: string;
 };
 
-type Theme = {
+export type Theme = {
   font: string;
   background: string;
   /** Header text when there's no photo behind it. */
@@ -39,7 +39,8 @@ type Theme = {
   footerColor: string;
 };
 
-const THEMES: Record<Estilo, Theme> = {
+/** Each style's look in generated images (story and link preview). */
+export const THEMES: Record<Estilo, Theme> = {
   neutral: {
     font: "Inter",
     background: "#f5f5f5",

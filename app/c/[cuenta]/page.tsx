@@ -3,7 +3,14 @@ import { notFound } from "next/navigation";
 
 import { PaymentCard } from "@/components/payment-card/payment-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { parsePaymentPage } from "@/lib/payment-page";
+import { cuentaBankName } from "@/lib/cuenta";
+import {
+  PAYMENT_PAGE_ROBOTS,
+  linkPreviewImagePath,
+  paymentPageMetadata,
+} from "@/lib/page-preview";
+import { parsePaymentPage, paymentPagePath } from "@/lib/payment-page";
+import { requestOrigin } from "@/lib/site-url";
 
 type Props = {
   params: Promise<{ cuenta: string }>;
@@ -19,12 +26,18 @@ async function load({ params, searchParams }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const result = await load(props);
-  return {
-    title: (result.success && result.data.titulo) || "Datos de pago",
-    description: "Usa estos datos para pagar por transferencia.",
-    // These pages carry someone's bank details; keep them out of search.
-    robots: { index: false, follow: false },
-  };
+  if (!result.success) {
+    return { title: "Datos de pago", robots: PAYMENT_PAGE_ROBOTS };
+  }
+  const page = result.data;
+  return paymentPageMetadata({
+    origin: await requestOrigin(),
+    path: paymentPagePath(page),
+    imagePath: linkPreviewImagePath(page),
+    titulo: page.titulo,
+    nombre: page.nombre,
+    bank: cuentaBankName(page.cuenta, page.banco),
+  });
 }
 
 export default async function PaymentPage(props: Props) {

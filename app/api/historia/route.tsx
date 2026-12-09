@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { brandingUrl } from "@/lib/branding";
+import { drawableBrandingUrl } from "@/lib/branding";
 import {
   TIPO_CUENTA_LABEL,
   cuentaBankName,
@@ -13,7 +13,7 @@ import { qrSvgDataUrl } from "@/lib/qr-svg";
 import { asEstilo } from "@/lib/saved-page";
 import { SOCIALS, SOCIAL_INFO } from "@/lib/socials";
 import { STORY_FILENAME, STORY_HEIGHT, STORY_WIDTH } from "@/lib/story";
-import { createClient } from "@/lib/supabase/server";
+import { pageBySlug } from "@/lib/supabase/pages";
 
 import { storyFonts } from "./fonts";
 import { type StoryData, StoryImage } from "./story-image";
@@ -68,11 +68,7 @@ async function savedPageStory(
   slug: string,
   origin: string,
 ): Promise<StoryData | null> {
-  if (!/^[a-z][a-z0-9-]{2,29}$/i.test(slug)) return null;
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("page_by_slug", { p_slug: slug });
-  if (error) throw error;
-  const page = data[0];
+  const page = await pageBySlug(slug);
   if (!page) return null;
 
   const link = `${origin}/${page.slug}`;
@@ -85,8 +81,8 @@ async function savedPageStory(
     socials: SOCIALS.flatMap((s) =>
       page[s] ? [{ network: SOCIAL_INFO[s].label, handle: page[s] }] : [],
     ),
-    logoUrl: imageUrl(page.logo_path),
-    fondoUrl: imageUrl(page.fondo_path),
+    logoUrl: drawableBrandingUrl(page.logo_path),
+    fondoUrl: drawableBrandingUrl(page.fondo_path),
     qrDataUrl: qrSvgDataUrl(link),
     linkText: stripProtocol(link),
   };
@@ -117,11 +113,6 @@ function cuentaFields(cuenta: string, banco?: string) {
     cuentaLabel: tipo ? TIPO_CUENTA_LABEL[tipo] : "Cuenta",
     bank: cuentaBankName(cuenta, banco),
   };
-}
-
-/** Public URL for a stored image, skipping WebP (next/og can't draw it). */
-function imageUrl(path: string | null): string | undefined {
-  return path && !path.endsWith(".webp") ? brandingUrl(path) : undefined;
 }
 
 function formatPhone(phone: string | null | undefined): string | undefined {

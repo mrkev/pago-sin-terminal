@@ -4,29 +4,35 @@ import { cache } from "react";
 
 import { PaymentCard } from "@/components/payment-card/payment-card";
 import { brandingUrl } from "@/lib/branding";
+import { cuentaBankName } from "@/lib/cuenta";
+import {
+  PAYMENT_PAGE_ROBOTS,
+  paymentPageMetadata,
+  savedPreviewImagePath,
+  savedPreviewVersion,
+} from "@/lib/page-preview";
 import { asEstilo } from "@/lib/saved-page";
-import { createClient } from "@/lib/supabase/server";
+import { requestOrigin } from "@/lib/site-url";
+import { pageBySlug } from "@/lib/supabase/pages";
 
 type Props = { params: Promise<{ slug: string }> };
 
 /** A saved page by its short link. Cached so metadata and page share it. */
-const loadPage = cache(async (slug: string) => {
-  // Cheap reject for anything that can't be a short link (favicon.ico, etc).
-  if (!/^[a-z][a-z0-9-]{2,29}$/i.test(slug)) return null;
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("page_by_slug", { p_slug: slug });
-  if (error) throw error;
-  return data[0] ?? null;
-});
+const loadPage = cache(pageBySlug);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await loadPage((await params).slug);
-  return {
-    title: page ? page.titulo || "Datos de pago" : "Página no encontrada",
-    description: "Usa estos datos para pagar por transferencia.",
-    // These pages carry someone's bank details; keep them out of search.
-    robots: { index: false, follow: false },
-  };
+  if (!page) {
+    return { title: "Página no encontrada", robots: PAYMENT_PAGE_ROBOTS };
+  }
+  return paymentPageMetadata({
+    origin: await requestOrigin(),
+    path: `/${page.slug}`,
+    imagePath: savedPreviewImagePath(page.slug, savedPreviewVersion(page)),
+    titulo: page.titulo || undefined,
+    nombre: page.nombre,
+    bank: cuentaBankName(page.cuenta, page.banco ?? undefined),
+  });
 }
 
 export default async function SavedPaymentPage({ params }: Props) {

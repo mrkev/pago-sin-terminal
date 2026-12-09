@@ -12,6 +12,8 @@ export const RESERVED_SLUGS = new Set([
   "entrar",
   "favicon",
   "login",
+  // The home page's link preview image (app/opengraph-image.tsx).
+  "opengraph-image",
   "privacidad",
   "public",
   "robots",
