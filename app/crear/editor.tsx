@@ -332,8 +332,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                         />
                       </FormControl>
                       <FormDescription>
-                        El nombre de tu negocio o cualquier título. Si lo dejas
-                        vacío, tu página no lleva encabezado
+                        El nombre de tu negocio o cualquier título.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>

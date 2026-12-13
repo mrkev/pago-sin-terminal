@@ -136,7 +136,10 @@ const FormDescription = React.forwardRef<
     <p
       ref={ref}
       id={formDescriptionId}
-      className={cn("text-sm text-muted-foreground", className)}
+      // Pulled up toward the control above it. The line height adds ~3px
+      // above the text, while the label has none, so at the full gap this
+      // looked farther from its input than the label and seemed to float.
+      className={cn("-mt-1 text-sm text-muted-foreground", className)}
       {...props}
     />
   );
