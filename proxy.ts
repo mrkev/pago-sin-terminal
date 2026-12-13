@@ -60,6 +60,6 @@ export const config = {
   matcher: [
     // Everything except payment pages and their images (public, no
     // session needed), Next.js internals, and static files.
-    "/((?!c/|api/og|api/imagen|opengraph-image|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!c/|api/og|api/imagen|api/qr|opengraph-image|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

@@ -19,7 +19,6 @@ import { TrackedLink } from "@/components/landing/tracked-link";
 import { EJEMPLOS, EJEMPLO_PAGE, EJEMPLO_PATH } from "@/lib/ejemplos";
 import { ESTILOS, ESTILO_INFO } from "@/lib/estilos";
 import { LEGAL_PUBLISHED, PRIVACY_PATH, TERMS_PATH } from "@/lib/legal";
-import { qrSvgDataUrl } from "@/lib/qr-svg";
 import { SITE_URL } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +34,8 @@ const SIGN_UP = "/crear?entrar=registro";
 /** The example page on the production site, e.g. clabe.club/cafe-ejemplar. */
 const EXAMPLE_URL = new URL(EJEMPLO_PATH, SITE_URL);
 const EXAMPLE_LINK_TEXT = `${EXAMPLE_URL.host}${EXAMPLE_URL.pathname}`;
-const EXAMPLE_QR = qrSvgDataUrl(EXAMPLE_URL.href);
+/** Drawn at build time (app/api/qr/ejemplo). */
+const EXAMPLE_QR = "/api/qr/ejemplo";
 
 const STEPS = [
   {
@@ -247,8 +247,14 @@ function Hero() {
             {EXAMPLE_LINK_TEXT}
           </p>
           <div className="absolute bottom-0 left-0 w-32 -rotate-6 rounded-xl border bg-white p-2.5 text-center text-neutral-900 shadow-xl sm:w-36">
-            {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG data URL */}
-            <img src={EXAMPLE_QR} alt="" className="w-full" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG */}
+            <img
+              src={EXAMPLE_QR}
+              alt=""
+              width={1}
+              height={1}
+              className="h-auto w-full"
+            />
             <p className="mt-1 text-xs font-semibold">Escanea para pagar</p>
           </div>
           <figcaption className="sr-only">
@@ -383,8 +389,14 @@ function Share() {
               <p className="text-[0.6875rem] font-semibold tracking-wide uppercase">
                 Paga por transferencia
               </p>
-              {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG data URL */}
-              <img src={EXAMPLE_QR} alt="" className="mt-2 w-full" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG */}
+              <img
+                src={EXAMPLE_QR}
+                alt=""
+                width={1}
+                height={1}
+                className="mt-2 h-auto w-full"
+              />
               <p className="mt-1 text-sm font-bold">{EJEMPLO_PAGE.titulo}</p>
             </div>
           </ShareCard>
