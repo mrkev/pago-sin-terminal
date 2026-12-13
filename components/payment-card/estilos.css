@@ -352,7 +352,7 @@
   border: 2px solid #f97316;
   border-right: none;
   border-radius: 0.375rem 0 0 0.375rem;
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-garage-mono), ui-monospace, monospace;
   font-size: 1.125rem;
   font-weight: 700;
 }

@@ -12,7 +12,7 @@ import { SOCIALS, SOCIAL_INFO, type Social } from "@/lib/socials";
 import { comprobanteMessage, whatsappLink } from "@/lib/whatsapp";
 
 import { CopyButton } from "./copy-button";
-import { cormorant } from "./fonts";
+import { cormorant, jetbrainsMono } from "./fonts";
 import "./estilos.css";
 
 export type PaymentCardProps = {
@@ -58,7 +58,12 @@ export function PaymentCard({
           ? ({ "--pc-fondo": `url("${fondoUrl}")` } as React.CSSProperties)
           : undefined
       }
-      className={cn("pc", `pc--${variant}`, cormorant.variable)}
+      className={cn(
+        "pc",
+        `pc--${variant}`,
+        cormorant.variable,
+        jetbrainsMono.variable,
+      )}
     >
       <div className="pc-panel">
         <header className="pc-header">

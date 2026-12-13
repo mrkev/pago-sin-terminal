@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import { Analytics } from "@/components/analytics";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
+
+/** The site's font; generated images use it too (app/api/imagen/fonts.ts). */
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 const DESCRIPTION =
   "Tu CLABE en un QR y un enlace, con el look de tu negocio. Quien te paga copia tus datos con un toque.";
@@ -33,7 +41,7 @@ export default function RootLayout({
 }>) {
   return (
     // next-themes sets the theme class on <html> before hydration.
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" className={inter.variable} suppressHydrationWarning>
       <body>
         <ThemeProvider
           attribute="class"
