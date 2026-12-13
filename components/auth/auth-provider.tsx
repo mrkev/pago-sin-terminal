@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { createClient } from "@/lib/supabase/client";
@@ -27,14 +27,18 @@ const LINK_ERROR =
 export function AuthProvider({
   user,
   linkFailed = false,
+  signIn,
   children,
 }: {
   user: User | null;
   /** The user arrived from a sign-in link that didn't work. */
   linkFailed?: boolean;
+  /** Opens the sign-in dialog on arrival, e.g. from the landing page. */
+  signIn?: SignInMode;
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [dialog, setDialog] = useState<{
     open: boolean;
     mode: SignInMode;
@@ -42,13 +46,15 @@ export function AuthProvider({
   }>(
     linkFailed
       ? { open: true, mode: "login", error: LINK_ERROR }
-      : { open: false, mode: "login" },
+      : { open: signIn !== undefined, mode: signIn ?? "login" },
   );
 
-  // Drop ?auth_error from the address bar so a reload doesn't repeat it.
+  // Drop ?auth_error or ?entrar from the address bar so a reload doesn't
+  // open the dialog again.
+  const cleanUrl = linkFailed || signIn !== undefined;
   useEffect(() => {
-    if (linkFailed) router.replace("/", { scroll: false });
-  }, [linkFailed, router]);
+    if (cleanUrl) router.replace(pathname, { scroll: false });
+  }, [cleanUrl, pathname, router]);
 
   const auth: Auth = {
     user,

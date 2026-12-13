@@ -10,6 +10,7 @@ import {
   QrCode,
   TriangleAlert,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { type FieldErrors, useForm, useWatch } from "react-hook-form";
 
@@ -128,7 +129,7 @@ function imagePathsFor(path: (format: SocialFormat) => string) {
 const noopSubscribe = () => () => {};
 
 /**
- * The page editor: everything on the home page. Signed out, it builds a
+ * The page editor, at /crear. Signed out, it builds a
  * free link that carries the data. Signed in, it saves the page to the
  * account, served at a short link.
  */
@@ -271,7 +272,9 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
     <main className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
       <header className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">CLABE.club</h1>
+          <h1 className="text-2xl font-bold">
+            <Link href="/">CLABE.club</Link>
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Ingresa la información que incluirá la página de tu cuenta
           </p>
