@@ -5,7 +5,8 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
-const DESCRIPTION = "Crea una página y un código QR para compartir tu CLABE.";
+const DESCRIPTION =
+  "Tu CLABE en un QR y un enlace, con el look de tu negocio. Quien te paga copia tus datos con un toque.";
 
 export const metadata: Metadata = {
   metadataBase: SITE_URL,

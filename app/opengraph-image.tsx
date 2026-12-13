@@ -4,7 +4,7 @@ import { PREVIEW_HEIGHT, PREVIEW_WIDTH } from "@/lib/page-preview";
 
 import { imageFonts } from "./api/imagen/fonts";
 
-const TAGLINE = "Crea una página y un código QR para compartir tu CLABE.";
+const TAGLINE = "Tu CLABE en un QR y un enlace, con el look de tu negocio.";
 
 export const alt = `CLABE.club: ${TAGLINE}`;
 export const size = { width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT };
