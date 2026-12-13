@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Images,
   Link2,
+  Palette,
   QrCode,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -21,7 +22,7 @@ import { SITE_URL } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: { absolute: "CLABE.club: cobra por transferencia, sin terminal" },
+  title: { absolute: "CLABE.club: tu CLABE en un QR y un enlace" },
 };
 
 const EDITOR = "/crear";
@@ -34,17 +35,23 @@ const EXAMPLE_QR = qrSvgDataUrl(new URL(EXAMPLE_PATH, SITE_URL).href);
 
 const STEPS = [
   {
-    title: "Escribe tus datos",
-    text: "Tu CLABE o tarjeta de débito y el nombre del beneficiario. Con eso basta.",
+    title: "Escribe tu CLABE",
+    text: "O tu tarjeta de débito, y el nombre del beneficiario. Con eso basta.",
   },
   {
-    title: "Elige un estilo",
+    title: "Elige tu estilo",
     text: "Neutral, Elegante o Garage. Con cuenta, también tu logo y una foto de fondo.",
   },
   {
-    title: "Comparte",
-    text: "Imprime tu código QR, mándalo por WhatsApp o súbelo a tus historias.",
+    title: "Comparte tu QR y tu enlace",
+    text: "Imprime tu QR, manda tu enlace por WhatsApp o sube tu imagen a tus historias.",
   },
+];
+
+const HERO_POINTS = [
+  { icon: QrCode, text: "Código QR para imprimir" },
+  { icon: Link2, text: "Enlace para chats y redes" },
+  { icon: Palette, text: "Con el look de tu negocio" },
 ];
 
 const FREE_FEATURES = [
@@ -95,9 +102,9 @@ export default function Landing() {
       <SiteHeader />
       <main>
         <Hero />
-        <HowItWorks />
-        <Styles />
         <Share />
+        <Styles />
+        <HowItWorks />
         <Plans />
         <Faq />
         <FinalCta />
@@ -156,14 +163,15 @@ function Hero() {
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 py-14 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-24">
         <div>
           <p className="inline-flex rounded-full border bg-background px-3 py-1 text-sm text-muted-foreground">
-            Para cobrar por transferencia en México
+            Deja de dictar tu CLABE
           </p>
           <h1 className="mt-5 text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-            Cobra por transferencia, sin terminal
+            Tu CLABE en un QR y un enlace
           </h1>
           <p className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground">
-            Crea una página con tu CLABE y un código QR. Quien te paga copia tus
-            datos con un toque y te transfiere desde la app de su banco.
+            Crea una página con tus datos y el look de tu negocio. Quien te paga
+            escanea tu QR o abre tu enlace y copia tu CLABE con un toque: sin
+            papelitos, capturas ni 18 dígitos que teclear.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button asChild size="lg">
@@ -177,17 +185,10 @@ function Hero() {
             </Button>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            {[
-              "Sin comisión por venta",
-              "Sin apps que descargar",
-              "Lista en un minuto",
-            ].map((point) => (
-              <li key={point} className="flex items-center gap-2">
-                <Check
-                  className="size-4 shrink-0 text-foreground"
-                  aria-hidden
-                />
-                {point}
+            {HERO_POINTS.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-2">
+                <Icon className="size-4 shrink-0 text-foreground" aria-hidden />
+                {text}
               </li>
             ))}
           </ul>
@@ -197,13 +198,17 @@ function Hero() {
           <Phone>
             <PaymentCard variant="preview" {...EJEMPLO} />
           </Phone>
+          <p className="absolute -right-2 bottom-28 flex rotate-3 items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-sm font-medium shadow-lg sm:-right-6">
+            <Link2 className="size-4 shrink-0" aria-hidden />
+            {SITE_URL.host}/cafe-ejemplar
+          </p>
           <div className="absolute bottom-0 left-0 w-32 -rotate-6 rounded-xl border bg-white p-2.5 text-center text-neutral-900 shadow-xl sm:w-36">
             {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG data URL */}
             <img src={EXAMPLE_QR} alt="" className="w-full" />
             <p className="mt-1 text-xs font-semibold">Escanea para pagar</p>
           </div>
           <figcaption className="sr-only">
-            Ejemplo de una página de pago, con su código QR.
+            Ejemplo de una página de pago, con su código QR y su enlace.
           </figcaption>
         </figure>
       </div>
@@ -505,10 +510,10 @@ function FinalCta() {
     <section className="mx-auto max-w-6xl px-4 py-16 sm:py-24">
       <div className="rounded-3xl bg-primary px-6 py-14 text-center text-primary-foreground sm:px-12 sm:py-20">
         <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-          Tu próximo cobro puede ser por transferencia
+          Deja de dictar tu CLABE
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-lg text-primary-foreground/80">
-          Crea tu página y tu código QR en un minuto.
+          Crea tu QR y tu enlace, con tu estilo, en un minuto.
         </p>
         <Button asChild size="lg" variant="secondary" className="mt-8">
           <Link href={EDITOR}>
@@ -526,8 +531,8 @@ function SiteFooter() {
     <footer className="border-t">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row">
         <p>
-          <span className="font-semibold text-foreground">CLABE.club</span> ·
-          Cobra por transferencia, sin terminal
+          <span className="font-semibold text-foreground">CLABE.club</span> · Tu
+          CLABE en un QR y un enlace
         </p>
         <div className="flex items-center gap-4">
           <Link href={EDITOR} className="hover:text-foreground">
