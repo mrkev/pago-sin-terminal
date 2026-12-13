@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: { absolute: "CLABE.club: tu CLABE en un QR y un enlace" },
+  alternates: { canonical: "/" },
 };
 
 const EDITOR = "/crear";
@@ -73,7 +74,10 @@ const ACCOUNT_FEATURES = [
 ];
 
 const FAQ = [
-
+  {
+    q: "¿Cómo hago un código QR con mi CLABE?",
+    a: "Escribe tu CLABE y tu nombre en el editor, elige un estilo y toca «Código QR». Lo descargas al momento para imprimirlo o compartirlo. No necesitas cuenta.",
+  },
   {
     q: "¿Qué es una CLABE?",
     a: "Es el número de 18 dígitos para recibir transferencias de cualquier banco en México. La encuentras en la app de tu banco o en tu estado de cuenta.",
@@ -103,6 +107,7 @@ const FAQ = [
 export default function Landing() {
   return (
     <>
+      <StructuredData />
       <SiteHeader />
       <main>
         <Hero />
@@ -115,6 +120,39 @@ export default function Landing() {
       </main>
       <SiteFooter />
     </>
+  );
+}
+
+/**
+ * What the site is and its FAQ, for search engines (schema.org JSON-LD).
+ * `<` is escaped so the JSON can't close the script tag.
+ */
+function StructuredData() {
+  const data = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "CLABE.club",
+      url: SITE_URL.href,
+      inLanguage: "es-MX",
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: FAQ.map(({ q, a }) => ({
+        "@type": "Question",
+        name: q,
+        acceptedAnswer: { "@type": "Answer", text: a },
+      })),
+    },
+  ];
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+      }}
+    />
   );
 }
 

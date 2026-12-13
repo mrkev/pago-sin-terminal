@@ -9,6 +9,9 @@ import { Editor } from "./editor";
 
 export const metadata: Metadata = {
   title: "Crea tu página",
+  description:
+    "Crea tu código QR y tu enlace para compartir tu CLABE, con el look de tu negocio.",
+  alternates: { canonical: "/crear" },
 };
 
 /**
