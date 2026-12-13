@@ -15,6 +15,7 @@ import { PaymentCard } from "@/components/payment-card/payment-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { HeaderAccount } from "@/components/landing/header-account";
+import { TrackedLink } from "@/components/landing/tracked-link";
 import { EJEMPLOS, EJEMPLO_PAGE, EJEMPLO_PATH } from "@/lib/ejemplos";
 import { ESTILOS, ESTILO_INFO } from "@/lib/estilos";
 import { LEGAL_PUBLISHED, PRIVACY_PATH, TERMS_PATH } from "@/lib/legal";
@@ -72,6 +73,7 @@ const ACCOUNT_FEATURES = [
 ];
 
 const FAQ = [
+
   {
     q: "¿Qué es una CLABE?",
     a: "Es el número de 18 dígitos para recibir transferencias de cualquier banco en México. La encuentras en la app de tu banco o en tu estado de cuenta.",
@@ -169,13 +171,15 @@ function Hero() {
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button asChild size="lg">
-              <Link href={EDITOR}>
+              <TrackedLink href={EDITOR} cta="crear" lugar="hero">
                 Crear mi página
                 <ArrowRight />
-              </Link>
+              </TrackedLink>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link href={EJEMPLO_PATH}>Ver un ejemplo</Link>
+              <TrackedLink href={EJEMPLO_PATH} cta="ejemplo" lugar="hero">
+                Ver un ejemplo
+              </TrackedLink>
             </Button>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
@@ -428,7 +432,9 @@ function Plans() {
           features={FREE_FEATURES}
           cta={
             <Button asChild variant="outline" size="lg" className="w-full">
-              <Link href={EDITOR}>Crear mi página</Link>
+              <TrackedLink href={EDITOR} cta="crear" lugar="planes">
+                Crear mi página
+              </TrackedLink>
             </Button>
           }
         />
@@ -439,7 +445,9 @@ function Plans() {
           highlighted
           cta={
             <Button asChild size="lg" className="w-full">
-              <Link href={SIGN_UP}>Crear cuenta</Link>
+              <TrackedLink href={SIGN_UP} cta="registro" lugar="planes">
+                Crear cuenta
+              </TrackedLink>
             </Button>
           }
         />
@@ -518,10 +526,10 @@ function FinalCta() {
           Crea tu QR y tu enlace, con tu estilo, en un minuto.
         </p>
         <Button asChild size="lg" variant="secondary" className="mt-8">
-          <Link href={EDITOR}>
+          <TrackedLink href={EDITOR} cta="crear" lugar="final">
             Crear mi página
             <ArrowRight />
-          </Link>
+          </TrackedLink>
         </Button>
       </div>
     </section>
@@ -537,12 +545,22 @@ function SiteFooter() {
           CLABE en un QR y un enlace
         </p>
         <div className="flex items-center gap-4">
-          <Link href={EDITOR} className="hover:text-foreground">
+          <TrackedLink
+            href={EDITOR}
+            cta="crear"
+            lugar="footer"
+            className="hover:text-foreground"
+          >
             Crear mi página
-          </Link>
-          <Link href={SIGN_IN} className="hover:text-foreground">
+          </TrackedLink>
+          <TrackedLink
+            href={SIGN_IN}
+            cta="entrar"
+            lugar="footer"
+            className="hover:text-foreground"
+          >
             Iniciar sesión
-          </Link>
+          </TrackedLink>
           {LEGAL_PUBLISHED && (
             <>
               <Link href={PRIVACY_PATH} className="hover:text-foreground">

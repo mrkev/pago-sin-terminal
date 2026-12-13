@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LEGAL_PUBLISHED, PRIVACY_PATH, TERMS_PATH } from "@/lib/legal";
 import { createClient } from "@/lib/supabase/client";
+import { trackEvent } from "@/lib/track";
 
 const GENERIC_ERROR = "Algo salió mal. Intenta de nuevo en un momento.";
 
@@ -75,7 +76,10 @@ export function SignInDialog({
         {step.name === "email" ? (
           <EmailStep
             initialError={initialError}
-            onSent={(email) => setStep({ name: "sent", email })}
+            onSent={(email) => {
+              trackEvent("Sign-in link sent", { mode });
+              setStep({ name: "sent", email });
+            }}
           />
         ) : (
           <SentStep

@@ -59,6 +59,7 @@ import {
 import { SOCIALS, SOCIAL_INFO, normalizeHandle } from "@/lib/socials";
 import { cn } from "@/lib/utils";
 import { normalizeMxPhone } from "@/lib/whatsapp";
+import { trackEvent } from "@/lib/track";
 
 import { savePage } from "./actions";
 import { BrandingField } from "./branding-field";
@@ -201,6 +202,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
     setSaveError(null);
     const result = await savePage(data);
     if (result.ok) {
+      trackEvent("Page saved", { primera: !saved, estilo: data.estilo });
       setSaved({
         slug: result.slug,
         logo: data.logo,
@@ -226,6 +228,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
     return form.handleSubmit(async (data) => {
       if (!user) {
         const link = formToLink(data);
+        trackEvent("Output opened", { kind, cuenta: false });
         setOutput({
           kind,
           pagePath: paymentPagePath(link),
@@ -237,6 +240,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
       }
       const slug = saved && !hasUnsavedChanges ? saved.slug : await save(data);
       if (!slug) return;
+      trackEvent("Output opened", { kind, cuenta: true });
       // Saved pages change; a fresh URL avoids a stale cached image.
       const version = Date.now();
       setOutput({
@@ -812,7 +816,11 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                       : "Abre tu página de pago. Compártelo, descárgalo, imprímelo, lo que quieras."}
                   </DialogDescription>
                 </DialogHeader>
-                <QrPanel path={output.pagePath} titulo={output.titulo} />
+                <QrPanel
+                  path={output.pagePath}
+                  titulo={output.titulo}
+                  saved={output.saved}
+                />
               </>
             )}
             {output?.kind === "imagenes" && (

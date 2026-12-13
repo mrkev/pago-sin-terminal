@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+
+import { TrackedLink } from "./tracked-link";
 
 /**
  * The landing header's account links: "Iniciar sesión" and "Crear mi
@@ -31,20 +32,24 @@ export function HeaderAccount({
   if (signedIn) {
     return (
       <Button asChild size="sm">
-        <Link href={editorHref}>Mi página</Link>
+        <TrackedLink href={editorHref} cta="mi-pagina" lugar="header">
+          Mi página
+        </TrackedLink>
       </Button>
     );
   }
   return (
     <>
       <Button asChild variant="ghost" size="sm">
-        <Link href={signInHref}>
+        <TrackedLink href={signInHref} cta="entrar" lugar="header">
           <span className="sm:hidden">Entrar</span>
           <span className="hidden sm:inline">Iniciar sesión</span>
-        </Link>
+        </TrackedLink>
       </Button>
       <Button asChild size="sm">
-        <Link href={editorHref}>Crear mi página</Link>
+        <TrackedLink href={editorHref} cta="crear" lugar="header">
+          Crear mi página
+        </TrackedLink>
       </Button>
     </>
   );

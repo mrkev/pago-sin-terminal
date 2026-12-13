@@ -18,6 +18,7 @@ import {
   type SocialFormat,
   socialImageFilename,
 } from "@/lib/social-images";
+import { trackEvent } from "@/lib/track";
 
 import { qrToPng } from "./qr-image";
 
@@ -41,18 +42,27 @@ function useCanShare() {
   );
 }
 
-/** Shares a file through the system share sheet, falling back to a link. */
-async function shareFile(file: File, title = "Datos de pago", url: string) {
+/**
+ * Shares a file through the system share sheet, falling back to a link.
+ * Returns whether it was shared (not closed or failed).
+ */
+async function shareFile(
+  file: File,
+  title = "Datos de pago",
+  url: string,
+): Promise<boolean> {
   try {
     const withFile = { title, text: url, files: [file] };
     await navigator.share(
       navigator.canShare?.(withFile) ? withFile : { title, url },
     );
+    return true;
   } catch (error) {
     // Closing the share sheet rejects with AbortError; that's fine.
     if (!(error instanceof DOMException && error.name === "AbortError")) {
       console.error(error);
     }
+    return false;
   }
 }
 
@@ -65,7 +75,14 @@ function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(href);
 }
 
-function CopyLinkButton({ url }: { url: string }) {
+function CopyLinkButton({
+  url,
+  from,
+}: {
+  url: string;
+  /** Which dialog it's in, for analytics. */
+  from: "qr" | "imagenes";
+}) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -78,6 +95,7 @@ function CopyLinkButton({ url }: { url: string }) {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      trackEvent("Link copied", { from });
     } catch {
       // Clipboard access can be denied; the link is still visible.
     }
@@ -92,7 +110,16 @@ function CopyLinkButton({ url }: { url: string }) {
 }
 
 /** The QR code for a page, with ways to share it. */
-export function QrPanel({ path, titulo }: { path: string; titulo?: string }) {
+export function QrPanel({
+  path,
+  titulo,
+  saved,
+}: {
+  path: string;
+  titulo?: string;
+  /** A saved page's short link, not a free link; for analytics. */
+  saved: boolean;
+}) {
   const origin = useOrigin();
   const canShare = useCanShare();
   const url = `${origin}${path}`;
@@ -116,22 +143,26 @@ export function QrPanel({ path, titulo }: { path: string; titulo?: string }) {
         {canShare && (
           <Button
             className="sm:col-span-2"
-            onClick={async () =>
-              shareFile(
+            onClick={async () => {
+              const shared = await shareFile(
                 new File([await qrPng()], QR_FILENAME, { type: "image/png" }),
                 titulo,
                 url,
-              )
-            }
+              );
+              if (shared) trackEvent("QR shared", { cuenta: saved });
+            }}
           >
             <Share2 />
             Compartir
           </Button>
         )}
-        <CopyLinkButton url={url} />
+        <CopyLinkButton url={url} from="qr" />
         <Button
           variant="outline"
-          onClick={async () => downloadBlob(await qrPng(), QR_FILENAME)}
+          onClick={async () => {
+            downloadBlob(await qrPng(), QR_FILENAME);
+            trackEvent("QR downloaded", { cuenta: saved });
+          }}
         >
           <Download />
           Descargar QR
@@ -332,7 +363,14 @@ export function SocialImagesPanel({
           <Button
             className="sm:col-span-2"
             disabled={!loaded}
-            onClick={() => shareFile(file(), titulo, `${origin}${pagePath}`)}
+            onClick={async () => {
+              const shared = await shareFile(
+                file(),
+                titulo,
+                `${origin}${pagePath}`,
+              );
+              if (shared) trackEvent("Image shared", { formato: format });
+            }}
           >
             <Share2 />
             Compartir
@@ -345,12 +383,15 @@ export function SocialImagesPanel({
           onClick={() => {
             const f = file();
             downloadBlob(f, f.name);
+            trackEvent("Image downloaded", { formato: format });
           }}
         >
           <Download />
           Descargar imagen
         </Button>
-        {canShare && <CopyLinkButton url={`${origin}${pagePath}`} />}
+        {canShare && (
+          <CopyLinkButton url={`${origin}${pagePath}`} from="imagenes" />
+        )}
       </div>
     </div>
   );
