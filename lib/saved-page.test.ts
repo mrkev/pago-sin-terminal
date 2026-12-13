@@ -16,7 +16,7 @@ const CARD = "5555555555554444";
 
 describe("slugs", () => {
   it("accepts lowercase words joined by single hyphens", () => {
-    for (const slug of ["cafe", "cafe-ejemplar", "tacos-2go", "abc"]) {
+    for (const slug of ["cafe", "cafe-del-centro", "tacos-2go", "abc"]) {
       expect(slugSchema.safeParse(slug).success, slug).toBe(true);
     }
   });

@@ -28,3 +28,16 @@ export const EJEMPLOS: Record<Estilo, PaymentLink & { estilo: Estilo }> = {
 
 /** The one the hero, the "see an example" link and sample images use. */
 export const EJEMPLO = EJEMPLOS.elegante;
+
+/**
+ * The example as a saved page, served at /cafe-ejemplar (a reserved slug):
+ * the short link, logo and photo an account adds. Images are in public/.
+ */
+export const EJEMPLO_PAGE = {
+  ...EJEMPLO,
+  slug: "cafe-ejemplar",
+  logoUrl: "/ejemplo/logo.png",
+  fondoUrl: "/ejemplo/fondo.jpg",
+};
+
+export const EJEMPLO_PATH = `/${EJEMPLO_PAGE.slug}`;

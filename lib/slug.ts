@@ -7,6 +7,8 @@ export const RESERVED_SLUGS = new Set([
   "app",
   "auth",
   "ayuda",
+  // The landing page's example (lib/ejemplos.ts).
+  "cafe-ejemplar",
   "clabe",
   "crear",
   "cuenta",

@@ -14,9 +14,9 @@ import Link from "next/link";
 import { PaymentCard } from "@/components/payment-card/payment-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { EJEMPLO, EJEMPLOS } from "@/lib/ejemplos";
+import { HeaderAccount } from "@/components/landing/header-account";
+import { EJEMPLOS, EJEMPLO_PAGE, EJEMPLO_PATH } from "@/lib/ejemplos";
 import { ESTILOS, ESTILO_INFO } from "@/lib/estilos";
-import { paymentPagePath } from "@/lib/payment-page";
 import { qrSvgDataUrl } from "@/lib/qr-svg";
 import { SITE_URL } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
@@ -29,9 +29,10 @@ const EDITOR = "/crear";
 const SIGN_IN = "/crear?entrar";
 const SIGN_UP = "/crear?entrar=registro";
 
-const EXAMPLE_PATH = paymentPagePath(EJEMPLO);
-/** Scans to the example page on the production site. */
-const EXAMPLE_QR = qrSvgDataUrl(new URL(EXAMPLE_PATH, SITE_URL).href);
+/** The example page on the production site, e.g. clabe.club/cafe-ejemplar. */
+const EXAMPLE_URL = new URL(EJEMPLO_PATH, SITE_URL);
+const EXAMPLE_LINK_TEXT = `${EXAMPLE_URL.host}${EXAMPLE_URL.pathname}`;
+const EXAMPLE_QR = qrSvgDataUrl(EXAMPLE_URL.href);
 
 const STEPS = [
   {
@@ -138,15 +139,7 @@ function SiteHeader() {
           >
             <a href="#preguntas">Preguntas</a>
           </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link href={SIGN_IN}>
-              <span className="sm:hidden">Entrar</span>
-              <span className="hidden sm:inline">Iniciar sesión</span>
-            </Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link href={EDITOR}>Crear mi página</Link>
-          </Button>
+          <HeaderAccount editorHref={EDITOR} signInHref={SIGN_IN} />
         </nav>
       </div>
     </header>
@@ -181,7 +174,7 @@ function Hero() {
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link href={EXAMPLE_PATH}>Ver un ejemplo</Link>
+              <Link href={EJEMPLO_PATH}>Ver un ejemplo</Link>
             </Button>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
@@ -196,11 +189,19 @@ function Hero() {
 
         <figure className="relative mx-auto w-full max-w-[21rem] pb-6 pl-6 sm:pl-10">
           <Phone>
-            <PaymentCard variant="preview" {...EJEMPLO} />
+            <PaymentCard
+              variant="preview"
+              cuenta={EJEMPLO_PAGE.cuenta}
+              titulo={EJEMPLO_PAGE.titulo}
+              nombre={EJEMPLO_PAGE.nombre}
+              estilo={EJEMPLO_PAGE.estilo}
+              logoUrl={EJEMPLO_PAGE.logoUrl}
+              fondoUrl={EJEMPLO_PAGE.fondoUrl}
+            />
           </Phone>
           <p className="absolute -right-2 bottom-28 flex rotate-3 items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-sm font-medium shadow-lg sm:-right-6">
             <Link2 className="size-4 shrink-0" aria-hidden />
-            {SITE_URL.host}/cafe-ejemplar
+            {EXAMPLE_LINK_TEXT}
           </p>
           <div className="absolute bottom-0 left-0 w-32 -rotate-6 rounded-xl border bg-white p-2.5 text-center text-neutral-900 shadow-xl sm:w-36">
             {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG data URL */}
@@ -341,7 +342,7 @@ function Share() {
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG data URL */}
               <img src={EXAMPLE_QR} alt="" className="mt-2 w-full" />
-              <p className="mt-1 text-sm font-bold">{EJEMPLO.titulo}</p>
+              <p className="mt-1 text-sm font-bold">{EJEMPLO_PAGE.titulo}</p>
             </div>
           </ShareCard>
 
@@ -368,7 +369,7 @@ function Share() {
               <p className="self-end rounded-2xl rounded-br-sm bg-[#d9fdd3] px-3 py-2 text-neutral-900 shadow-sm dark:bg-[#005c4b] dark:text-neutral-50">
                 Te paso mis datos:{" "}
                 <span className="break-all text-sky-700 underline dark:text-sky-300">
-                  {SITE_URL.host}/cafe-ejemplar
+                  {EXAMPLE_LINK_TEXT}
                 </span>
               </p>
               <p className="self-start rounded-2xl rounded-bl-sm border bg-background px-3 py-2 shadow-sm">
