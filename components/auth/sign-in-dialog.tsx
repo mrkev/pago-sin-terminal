@@ -2,6 +2,7 @@
 
 import type { AuthError } from "@supabase/supabase-js";
 import { MailCheck } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LEGAL_PUBLISHED, PRIVACY_PATH, TERMS_PATH } from "@/lib/legal";
 import { createClient } from "@/lib/supabase/client";
 
 const GENERIC_ERROR = "Algo salió mal. Intenta de nuevo en un momento.";
@@ -133,6 +135,19 @@ function EmailStep({
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Enviando…" : "Enviar enlace"}
       </Button>
+      {LEGAL_PUBLISHED && (
+        <p className="text-center text-xs text-muted-foreground">
+          Al continuar, aceptas los{" "}
+          <Link href={TERMS_PATH} target="_blank" className="underline">
+            términos
+          </Link>{" "}
+          y el{" "}
+          <Link href={PRIVACY_PATH} target="_blank" className="underline">
+            aviso de privacidad
+          </Link>
+          .
+        </p>
+      )}
     </form>
   );
 }

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { HeaderAccount } from "@/components/landing/header-account";
 import { EJEMPLOS, EJEMPLO_PAGE, EJEMPLO_PATH } from "@/lib/ejemplos";
 import { ESTILOS, ESTILO_INFO } from "@/lib/estilos";
+import { LEGAL_PUBLISHED, PRIVACY_PATH, TERMS_PATH } from "@/lib/legal";
 import { qrSvgDataUrl } from "@/lib/qr-svg";
 import { SITE_URL } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
@@ -542,6 +543,16 @@ function SiteFooter() {
           <Link href={SIGN_IN} className="hover:text-foreground">
             Iniciar sesión
           </Link>
+          {LEGAL_PUBLISHED && (
+            <>
+              <Link href={PRIVACY_PATH} className="hover:text-foreground">
+                Privacidad
+              </Link>
+              <Link href={TERMS_PATH} className="hover:text-foreground">
+                Términos
+              </Link>
+            </>
+          )}
           <ThemeToggle />
         </div>
       </div>
