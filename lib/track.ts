@@ -19,6 +19,8 @@ export type AnalyticsEvents = {
   "Link copied": { from: "qr" | "imagenes" };
   "QR downloaded": { cuenta: boolean };
   "QR shared": { cuenta: boolean };
+  /** The print button on the printable sign. */
+  "Sign printed": { cuenta: boolean };
   "Image downloaded": { formato: SocialFormat };
   "Image shared": { formato: SocialFormat };
   "Page saved": { primera: boolean; estilo: Estilo };

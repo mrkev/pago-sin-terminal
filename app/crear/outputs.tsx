@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Link2,
   LoaderCircle,
+  Printer,
   Share2,
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -112,10 +113,13 @@ function CopyLinkButton({
 /** The QR code for a page, with ways to share it. */
 export function QrPanel({
   path,
+  signPath,
   titulo,
   saved,
 }: {
   path: string;
+  /** The printable sign for this page. */
+  signPath: string;
   titulo?: string;
   /** A saved page's short link, not a free link; for analytics. */
   saved: boolean;
@@ -166,6 +170,12 @@ export function QrPanel({
         >
           <Download />
           Descargar QR
+        </Button>
+        <Button variant="outline" asChild className="sm:col-span-2">
+          <a href={signPath} target="_blank" rel="noopener noreferrer">
+            <Printer />
+            Imprimir letrero
+          </a>
         </Button>
         <Button variant="ghost" asChild className="sm:col-span-2">
           <a href={path} target="_blank" rel="noopener noreferrer">

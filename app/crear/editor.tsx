@@ -59,6 +59,7 @@ import {
 import { SOCIALS, SOCIAL_INFO, normalizeHandle } from "@/lib/socials";
 import { cn } from "@/lib/utils";
 import { normalizeMxPhone } from "@/lib/whatsapp";
+import { linkSignPath, savedSignPath } from "@/lib/letrero";
 import { trackEvent } from "@/lib/track";
 
 import { savePage } from "./actions";
@@ -181,6 +182,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
   const [output, setOutput] = useState<{
     kind: "qr" | "imagenes";
     pagePath: string;
+    signPath: string;
     imagePaths: Record<SocialFormat, string>;
     titulo?: string;
     saved: boolean;
@@ -232,6 +234,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
         setOutput({
           kind,
           pagePath: paymentPagePath(link),
+          signPath: linkSignPath(link),
           imagePaths: imagePathsFor((f) => linkSocialImagePath(link, f)),
           titulo: data.titulo || undefined,
           saved: false,
@@ -246,6 +249,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
       setOutput({
         kind,
         pagePath: `/${slug}`,
+        signPath: savedSignPath(slug),
         imagePaths: imagePathsFor(
           (f) => `${savedSocialImagePath(slug, f)}&v=${version}`,
         ),
@@ -818,6 +822,7 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                 </DialogHeader>
                 <QrPanel
                   path={output.pagePath}
+                  signPath={output.signPath}
                   titulo={output.titulo}
                   saved={output.saved}
                 />
