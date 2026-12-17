@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 import { TrackedLink } from "./tracked-link";
 
@@ -22,6 +23,8 @@ export function HeaderAccount({
   const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
+    // Without Supabase (e.g. CI) there are no accounts to check.
+    if (!isSupabaseConfigured) return;
     // Fires right away with the current session, then on every change.
     const { data } = createClient().auth.onAuthStateChange((_event, session) =>
       setSignedIn(session !== null),
