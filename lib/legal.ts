@@ -24,7 +24,7 @@ export const RESPONSABLE_PLACEHOLDER: Responsable = {
 export const LEGAL_PUBLISHED = RESPONSABLE !== null;
 
 /** When the privacy notice and terms last changed. */
-export const LEGAL_UPDATED = "13 de diciembre de 2026";
+export const LEGAL_UPDATED = "17 de diciembre de 2026";
 
 export const PRIVACY_PATH = "/privacidad";
 export const TERMS_PATH = "/terminos";

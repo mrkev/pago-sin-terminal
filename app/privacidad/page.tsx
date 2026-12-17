@@ -49,7 +49,14 @@ export default function PrivacidadPage() {
             Contamos visitas para saber qué páginas se usan. Antes de
             registrarlas quitamos de las direcciones los números de cuenta y
             cualquier otro dato que venga en ellas, y no usamos cookies para
-            esto.
+            esto. Para cada página guardada llevamos además un conteo diario de
+            visitas, que solo ve quien la creó; no registramos quién la visitó.
+          </p>
+          <h3>Si reportas una página</h3>
+          <p>
+            Guardamos qué página reportaste, el motivo, lo que nos cuentes y, si
+            nos lo das, tu correo o teléfono para preguntarte más detalles. Los
+            usamos solo para revisar el reporte.
           </p>
 
           <h2>Para qué los usamos</h2>
@@ -63,7 +70,8 @@ export default function PrivacidadPage() {
             <li>Mandarte el enlace para iniciar sesión.</li>
             <li>
               Responder tus solicitudes y mantener el servicio seguro, por
-              ejemplo, para prevenir fraudes o abusos.
+              ejemplo, revisar reportes y desactivar páginas usadas para fraudes
+              o para hacerse pasar por alguien más.
             </li>
           </ul>
           <p>
@@ -121,17 +129,22 @@ export default function PrivacidadPage() {
 
           <h2>Cuánto tiempo los guardamos</h2>
           <p>
-            Mientras tengas tu cuenta. Si nos pides cancelarla, borramos tu
-            cuenta, tu página y sus imágenes, salvo lo que la ley nos obligue a
-            conservar.
+            Mientras tengas tu cuenta. Puedes borrarla cuando quieras desde{" "}
+            <Link href="/crear">el editor</Link> («Borrar mi cuenta») o pedirnos
+            que lo hagamos: borramos tu cuenta, tu página y sus imágenes, salvo
+            lo que la ley nos obligue a conservar. Solo conservamos tu enlace
+            corto, sin ningún dato tuyo, para que nadie más pueda usarlo y los
+            QR que imprimiste no lleven a la cuenta de otra persona. Los
+            reportes los guardamos el tiempo necesario para atenderlos y
+            prevenir fraudes.
           </p>
 
           <h2>Tus derechos</h2>
           <p>
             Puedes acceder a tus datos, rectificarlos, cancelarlos u oponerte a
             su tratamiento (derechos ARCO), así como revocar tu consentimiento o
-            limitar el uso de tus datos. Los datos de tu página los puedes ver y
-            cambiar tú mismo en <Link href="/crear">el editor</Link>.
+            limitar el uso de tus datos. Los datos de tu página los puedes ver,
+            cambiar y borrar tú mismo en <Link href="/crear">el editor</Link>.
           </p>
           <p>
             Para todo lo demás, escríbenos a <strong>{correo}</strong> desde el

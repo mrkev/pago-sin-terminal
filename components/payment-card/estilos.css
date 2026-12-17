@@ -135,6 +135,21 @@
   font-size: 0.75rem;
 }
 
+/* Small print at the bottom; inherits each style's text color. */
+.pc-report {
+  display: block;
+  width: fit-content;
+  margin: 2.5rem auto 0;
+  font-size: 0.75rem;
+  opacity: 0.55;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pc-report:hover {
+  opacity: 0.85;
+}
+
 /* ---------- Neutral: follows the payer's light/dark setting ---------- */
 
 .pc[data-estilo="neutral"] {

@@ -11,7 +11,7 @@ import {
 import { parsePaymentPage, paymentPagePath } from "@/lib/payment-page";
 import { qrSvgDataUrl } from "@/lib/qr-svg";
 import { requestOrigin } from "@/lib/site-url";
-import { pageBySlug } from "@/lib/supabase/pages";
+import { linkDisabled, pageBySlug } from "@/lib/supabase/pages";
 
 import { PrintButton } from "./print-button";
 
@@ -161,7 +161,7 @@ async function loadSign(
 
   const cuenta = typeof params.c === "string" ? params.c : "";
   const result = parsePaymentPage(cuenta, params);
-  if (!result.success) return null;
+  if (!result.success || (await linkDisabled({ cuenta }))) return null;
   const link = result.data;
   return {
     titulo: link.titulo,

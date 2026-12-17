@@ -4,7 +4,7 @@ import { drawableBrandingImage } from "@/lib/branding-image";
 import { savedPreviewVersion } from "@/lib/page-preview";
 import { parsePaymentPage } from "@/lib/payment-page";
 import { asEstilo } from "@/lib/saved-page";
-import { pageBySlug } from "@/lib/supabase/pages";
+import { linkDisabled, pageBySlug } from "@/lib/supabase/pages";
 
 import type { PreviewData } from "./preview-image";
 import { cuentaFields, linkPreviewData, previewImageResponse } from "./render";
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
 
   const preview = slug
     ? await savedPagePreview(slug, params.get("v"))
-    : linkPreview(params);
+    : await linkPreview(params);
   if (!preview) {
     return NextResponse.json(
       { error: "Página no encontrada" },
@@ -30,11 +30,12 @@ export async function GET(request: NextRequest) {
   }
   const { data, cacheable } = preview;
 
-  // A URL whose data can't change is cached for good. A saved page's URL
-  // names a version; if the page has changed since, don't cache.
+  // A URL whose data can't change is cached (a day, so a link taken down
+  // later stops showing). A saved page's URL names a version; if the page
+  // has changed since, don't cache.
   return previewImageResponse(
     data,
-    cacheable ? "public, max-age=31536000, immutable" : "no-store",
+    cacheable ? "public, max-age=86400" : "no-store",
   );
 }
 
@@ -56,10 +57,10 @@ async function savedPagePreview(slug: string, version: string | null) {
   return { data, cacheable: version === savedPreviewVersion(page) };
 }
 
-function linkPreview(params: URLSearchParams) {
+async function linkPreview(params: URLSearchParams) {
   const cuenta = params.get("c") ?? "";
   const result = parsePaymentPage(cuenta, Object.fromEntries(params));
-  if (!result.success) return null;
+  if (!result.success || (await linkDisabled({ cuenta }))) return null;
   // Everything shown is in the URL, so the image never changes.
   return { data: linkPreviewData(result.data), cacheable: true };
 }

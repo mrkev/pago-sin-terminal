@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { cookies, headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { cache } from "react";
 
+import { DisabledLink } from "@/components/payment-card/disabled-link";
 import { PaymentCard } from "@/components/payment-card/payment-card";
 import { brandingUrl } from "@/lib/branding";
 import { cuentaBankName } from "@/lib/cuenta";
@@ -11,9 +14,11 @@ import {
   savedPreviewImagePath,
   savedPreviewVersion,
 } from "@/lib/page-preview";
+import { reportPath } from "@/lib/report";
 import { asEstilo } from "@/lib/saved-page";
 import { requestOrigin } from "@/lib/site-url";
-import { pageBySlug } from "@/lib/supabase/pages";
+import { isVisit, recordPageView } from "@/lib/supabase/page-views";
+import { linkDisabled, pageBySlug } from "@/lib/supabase/pages";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -23,7 +28,7 @@ const loadPage = cache(pageBySlug);
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await loadPage((await params).slug);
   if (!page) {
-    return { title: "Página no encontrada", robots: PAYMENT_PAGE_ROBOTS };
+    return { title: "Página no disponible", robots: PAYMENT_PAGE_ROBOTS };
   }
   return paymentPageMetadata({
     origin: await requestOrigin(),
@@ -36,8 +41,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function SavedPaymentPage({ params }: Props) {
-  const page = await loadPage((await params).slug);
-  if (!page) notFound();
+  const { slug } = await params;
+  const page = await loadPage(slug);
+  if (!page) {
+    if (await linkDisabled({ slug })) return <DisabledLink />;
+    notFound();
+  }
+  // An old link the owner changed (or different capitals): go to the
+  // current one, so what's shared from here on is right.
+  if (page.slug !== slug) redirect(`/${page.slug}`);
+
+  if (isVisit(await headers())) {
+    const cookieList = (await cookies()).getAll();
+    after(() => recordPageView(page.slug, cookieList));
+  }
 
   return (
     <PaymentCard
@@ -55,6 +72,7 @@ export default async function SavedPaymentPage({ params }: Props) {
         tiktok: page.tiktok ?? undefined,
         facebook: page.facebook ?? undefined,
       }}
+      reportHref={reportPath({ slug: page.slug })}
     />
   );
 }

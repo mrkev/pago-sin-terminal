@@ -5,7 +5,7 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 import { pageRowToForm } from "@/lib/saved-page";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 
-import { Editor } from "./editor";
+import { Editor, type PageStats } from "./editor";
 
 export const metadata: Metadata = {
   title: "Crea tu página",
@@ -27,7 +27,9 @@ export default async function CrearPage({
   const wantsSignIn = params.entrar !== undefined;
   // Already signed in: nothing to open.
   if (user && wantsSignIn) redirect("/crear");
-  const savedPage = user ? await loadSavedPage(user.id) : null;
+  const [savedPage, stats] = user
+    ? await Promise.all([loadSavedPage(user.id), loadStats()])
+    : [null, null];
 
   return (
     <AuthProvider
@@ -42,7 +44,7 @@ export default async function CrearPage({
       }
     >
       {/* Remount on sign in/out so the form starts from the right data. */}
-      <Editor key={user?.id ?? "anon"} savedPage={savedPage} />
+      <Editor key={user?.id ?? "anon"} savedPage={savedPage} stats={stats} />
     </AuthProvider>
   );
 }
@@ -57,4 +59,16 @@ async function loadSavedPage(userId: string) {
     .maybeSingle();
   if (error) throw error;
   return data ? pageRowToForm(data) : null;
+}
+
+/** Views of the user's page and whether it was taken down; null if none. */
+async function loadStats(): Promise<PageStats | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_page_stats");
+  // Stats are extra: the editor works without them.
+  if (error) console.error("my_page_stats failed", error);
+  const row = data?.[0];
+  return row
+    ? { views7d: row.views_7d, views30d: row.views_30d, disabled: row.disabled }
+    : null;
 }

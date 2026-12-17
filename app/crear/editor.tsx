@@ -4,11 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Check,
   ExternalLink,
+  Eye,
   ImageIcon,
   Images,
+  Info,
   LoaderCircle,
   QrCode,
-  TriangleAlert,
+  ShieldAlert,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -19,6 +21,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { PaymentCard } from "@/components/payment-card/payment-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Accordion } from "@/components/ui/accordion";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -64,6 +67,7 @@ import { trackEvent } from "@/lib/track";
 
 import { savePage } from "./actions";
 import { BrandingField } from "./branding-field";
+import { DeleteAccount } from "./delete-account";
 import { EditorSection, EditorSubsection } from "./editor-section";
 import { QrPanel, SocialImagesPanel } from "./outputs";
 
@@ -97,6 +101,25 @@ function saveDraft(values: Partial<EditorForm>) {
   } catch {
     // Same as above: a draft is a convenience, not a requirement.
   }
+}
+
+function clearDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+/** The saved page's recent views, and whether it was taken down. */
+export type PageStats = {
+  views7d: number;
+  views30d: number;
+  disabled: boolean;
+};
+
+function visitas(n: number) {
+  return `${n.toLocaleString("es-MX")} ${n === 1 ? "visita" : "visitas"}`;
 }
 
 /**
@@ -135,8 +158,16 @@ const noopSubscribe = () => () => {};
  * free link that carries the data. Signed in, it saves the page to the
  * account, served at a short link.
  */
-export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
+export function Editor({
+  savedPage,
+  stats,
+}: {
+  savedPage: EditorForm | null;
+  stats: PageStats | null;
+}) {
   const { user } = useAuth();
+  // Once deleted, stop keeping a draft of the account's data.
+  const [accountDeleted, setAccountDeleted] = useState(false);
   const form = useForm<EditorForm>({
     resolver: zodResolver(user ? savedPageFormSchema : anonEditorSchema),
     defaultValues: savedPage ?? EMPTY_EDITOR_FORM,
@@ -151,7 +182,9 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
     const draft = loadDraft();
     if (draft) form.reset(draft);
   }, [form, savedPage]);
-  useEffect(() => saveDraft(values), [values]);
+  useEffect(() => {
+    if (!accountDeleted) saveDraft(values);
+  }, [values, accountDeleted]);
 
   const host = useSyncExternalStore(
     noopSubscribe,
@@ -292,6 +325,17 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
           <ThemeToggle />
         </div>
       </header>
+
+      {stats?.disabled && (
+        <Alert variant="destructive" className="mb-6">
+          <ShieldAlert aria-hidden />
+          <AlertTitle>Tu página está desactivada</AlertTitle>
+          <AlertDescription>
+            La desactivamos después de recibir reportes. Quien la abra ve un
+            aviso en lugar de tus datos.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-12">
         <Form {...form}>
@@ -674,13 +718,14 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
                           </Button>
                         )}
                         {changingSavedLink && (
-                          <p className="flex items-start gap-2 text-sm text-amber-600 dark:text-amber-400">
-                            <TriangleAlert
+                          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <Info
                               className="mt-0.5 size-4 shrink-0"
                               aria-hidden
                             />
-                            Si cambias tu enlace, los QR que ya compartiste o
-                            imprimiste dejarán de funcionar.
+                            {host}/{saved.slug} seguirá llevando a tu página,
+                            así que los QR que ya compartiste o imprimiste
+                            siguen funcionando. Nadie más podrá usarlo.
                           </p>
                         )}
                         <FormMessage />
@@ -801,6 +846,26 @@ export function Editor({ savedPage }: { savedPage: EditorForm | null }) {
             <p className="text-center text-sm text-muted-foreground">
               Tienes cambios sin guardar. Se guardan al compartir.
             </p>
+          )}
+          {user && saved && stats && !stats.disabled && (
+            <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+              <Eye className="size-4 shrink-0" aria-hidden />
+              {stats.views30d === 0
+                ? "Todavía no hay visitas. Comparte tu enlace o tu QR."
+                : `${visitas(stats.views7d)} en los últimos 7 días · ${visitas(stats.views30d)} en 30`}
+            </p>
+          )}
+          {user && (
+            <div className="flex justify-center pt-6">
+              <DeleteAccount
+                slug={saved?.slug}
+                host={host}
+                onDeleted={() => {
+                  setAccountDeleted(true);
+                  clearDraft();
+                }}
+              />
+            </div>
           )}
         </div>
 

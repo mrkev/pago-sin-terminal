@@ -1,5 +1,7 @@
 "use server";
 
+import { redirect } from "next/navigation";
+
 import {
   BRANDING_BUCKET,
   type BrandingKind,
@@ -66,6 +68,14 @@ export async function savePage(input: unknown): Promise<SaveResult> {
         message: "Ese enlace ya lo está usando alguien más.",
       };
     }
+    // Someone else's old link: kept so their printed QRs never lead here.
+    if (error.code === "23505" && error.message.includes("slug_retired")) {
+      return {
+        ok: false,
+        field: "slug",
+        message: "Ese enlace ya lo usó alguien más. Elige otro.",
+      };
+    }
     console.error("savePage failed", error);
     return { ok: false, message: "No pudimos guardar. Intenta de nuevo." };
   }
@@ -84,4 +94,47 @@ export async function savePage(input: unknown): Promise<SaveResult> {
   }
 
   return { ok: true, slug: parsed.data.slug };
+}
+
+export type DeleteResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * Deletes the signed-in user's account: their images, then the account
+ * (the page goes with it and its link stays reserved), then the session.
+ */
+export async function deleteAccount(): Promise<DeleteResult> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/crear");
+
+  const supabase = await createClient();
+  const failed: DeleteResult = {
+    ok: false,
+    message: "No pudimos borrar tu cuenta. Intenta de nuevo.",
+  };
+
+  // Images are public files; don't leave them behind.
+  const bucket = supabase.storage.from(BRANDING_BUCKET);
+  const { data: files, error: listError } = await bucket.list(user.id);
+  if (listError) {
+    console.error("Listing images failed", listError);
+    return failed;
+  }
+  if (files.length > 0) {
+    const { error } = await bucket.remove(
+      files.map((file) => `${user.id}/${file.name}`),
+    );
+    if (error) {
+      console.error("Removing images failed", error);
+      return failed;
+    }
+  }
+
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) {
+    console.error("delete_my_account failed", error);
+    return failed;
+  }
+  // The user is gone; just clear this browser's session cookies.
+  await supabase.auth.signOut({ scope: "local" });
+  return { ok: true };
 }

@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { parsePaymentPage } from "@/lib/payment-page";
 import { isSocialFormat } from "@/lib/social-images";
+import { linkDisabled } from "@/lib/supabase/pages";
 
 import { linkSocialData, savedPageData, socialImageResponse } from "./render";
 
@@ -21,15 +22,16 @@ export async function GET(request: NextRequest) {
   if (!isSocialFormat(formato)) return notFound();
   const data = slug
     ? await savedPageData(slug, origin)
-    : linkData(params, origin);
+    : await linkData(params, origin);
   if (!data) return notFound();
 
   return socialImageResponse(
     data,
     formato,
-    // Free links encode all their data, so the image never changes.
-    // Saved pages can be edited at any time.
-    slug ? "no-store" : "public, max-age=31536000, immutable",
+    // Free links encode all their data, so the image never changes (a
+    // day, so a link taken down later stops showing). Saved pages can be
+    // edited at any time.
+    slug ? "no-store" : "public, max-age=86400",
   );
 }
 
@@ -37,10 +39,9 @@ function notFound() {
   return NextResponse.json({ error: "Página no encontrada" }, { status: 404 });
 }
 
-function linkData(params: URLSearchParams, origin: string) {
-  const result = parsePaymentPage(
-    params.get("c") ?? "",
-    Object.fromEntries(params),
-  );
-  return result.success ? linkSocialData(result.data, origin) : null;
+async function linkData(params: URLSearchParams, origin: string) {
+  const cuenta = params.get("c") ?? "";
+  const result = parsePaymentPage(cuenta, Object.fromEntries(params));
+  if (!result.success || (await linkDisabled({ cuenta }))) return null;
+  return linkSocialData(result.data, origin);
 }

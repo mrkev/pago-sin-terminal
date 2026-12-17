@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
+import { DisabledLink } from "@/components/payment-card/disabled-link";
 import { PaymentCard } from "@/components/payment-card/payment-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cuentaBankName } from "@/lib/cuenta";
@@ -10,7 +12,9 @@ import {
   paymentPageMetadata,
 } from "@/lib/page-preview";
 import { parsePaymentPage, paymentPagePath } from "@/lib/payment-page";
+import { reportPath } from "@/lib/report";
 import { requestOrigin } from "@/lib/site-url";
+import { linkDisabled } from "@/lib/supabase/pages";
 
 type Props = {
   params: Promise<{ cuenta: string }>;
@@ -24,12 +28,18 @@ async function load({ params, searchParams }: Props) {
   return parsePaymentPage(cuenta, await searchParams);
 }
 
+/** Taken down after reports? Cached so metadata and page share it. */
+const disabled = cache((cuenta: string) => linkDisabled({ cuenta }));
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const result = await load(props);
   if (!result.success) {
     return { title: "Datos de pago", robots: PAYMENT_PAGE_ROBOTS };
   }
   const page = result.data;
+  if (await disabled(page.cuenta)) {
+    return { title: "Página desactivada", robots: PAYMENT_PAGE_ROBOTS };
+  }
   return paymentPageMetadata({
     origin: await requestOrigin(),
     path: paymentPagePath(page),
@@ -57,5 +67,14 @@ export default async function PaymentPage(props: Props) {
     );
   }
 
-  return <PaymentCard {...result.data} variant="page" />;
+  const { cuenta } = result.data;
+  if (await disabled(cuenta)) return <DisabledLink />;
+
+  return (
+    <PaymentCard
+      {...result.data}
+      variant="page"
+      reportHref={reportPath({ cuenta })}
+    />
+  );
 }

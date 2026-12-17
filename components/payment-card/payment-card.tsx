@@ -31,6 +31,8 @@ export type PaymentCardProps = {
   estilo?: Estilo;
   /** `page` fills the screen; `preview` is a framed box for the editor. */
   variant?: "page" | "preview";
+  /** Where payers can report the page; no link if omitted. */
+  reportHref?: string;
 };
 
 /** The page a payer sees: what to transfer to, in the chosen style. */
@@ -45,6 +47,7 @@ export function PaymentCard({
   fondoUrl,
   estilo = DEFAULT_ESTILO,
   variant = "page",
+  reportHref,
 }: PaymentCardProps) {
   const tipo = tipoCuenta(cuenta);
   const bank = cuentaBankName(cuenta, banco);
@@ -121,6 +124,12 @@ export function PaymentCard({
               </a>
             ))}
           </nav>
+        )}
+
+        {reportHref && (
+          <a className="pc-report" href={reportHref} rel="nofollow">
+            Reportar esta página
+          </a>
         )}
       </div>
     </div>

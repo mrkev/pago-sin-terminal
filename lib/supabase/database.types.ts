@@ -13,7 +13,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -36,6 +36,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           banco?: string | null
           created_at?: string
@@ -79,6 +80,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      link_disabled: {
+        Args: { p_cuenta?: string; p_slug?: string }
+        Returns: boolean
+      }
+      my_page_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          disabled: boolean
+          views_30d: number
+          views_7d: number
+        }[]
+      }
       page_by_slug: {
         Args: { p_slug: string }
         Returns: {
@@ -95,6 +112,17 @@ export type Database = {
           titulo: string
           whatsapp: string
         }[]
+      }
+      record_page_view: { Args: { p_slug: string }; Returns: undefined }
+      report_link: {
+        Args: {
+          p_contacto?: string
+          p_cuenta?: string
+          p_detalle?: string
+          p_motivo: string
+          p_slug?: string
+        }
+        Returns: boolean
       }
     }
     Enums: {

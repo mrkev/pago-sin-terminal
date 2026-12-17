@@ -61,15 +61,27 @@ export default function TerminosPage() {
             </li>
           </ul>
           <p>
-            Podemos quitar páginas o cancelar cuentas que incumplan estos
-            términos, y colaborar con las autoridades cuando la ley lo requiera.
+            Podemos desactivar páginas, bloquear números de cuenta o cancelar
+            cuentas que incumplan estos términos, y colaborar con las
+            autoridades cuando la ley lo requiera. Una página desactivada
+            muestra un aviso en lugar de sus datos.
           </p>
 
           <h2>Si vas a pagar</h2>
           <p>
             Los datos de cada página los escribe la persona que la creó, no
             nosotros. Antes de transferir, verifica que sea quien dice ser.
-            CLABE.club no es parte de la operación entre tú y quien te cobra.
+            CLABE.club no es parte de la operación entre tú y quien te cobra. Si
+            una página te parece sospechosa, repórtala con el enlace «Reportar
+            esta página» que está al final.
+          </p>
+
+          <h2>Tu enlace corto</h2>
+          <p>
+            Si cambias tu enlace corto o borras tu cuenta, el enlace anterior
+            queda reservado: nadie más puede usarlo, para que los QR que
+            imprimiste nunca lleven a la cuenta de otra persona. Mientras tengas
+            tu cuenta, el enlace anterior lleva a tu página actual.
           </p>
 
           <h2>Tu contenido</h2>
