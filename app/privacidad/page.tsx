@@ -34,7 +34,7 @@ export default function PrivacidadPage() {
           <ul>
             <li>Tu correo electrónico, para que puedas iniciar sesión.</li>
             <li>
-              Los datos de tu página: enlace corto, título, nombre del
+              Los datos de tus páginas: enlace corto, título, nombre del
               beneficiario, CLABE o número de tarjeta de débito, banco,
               WhatsApp, usuarios de redes sociales, logo y foto de fondo.
             </li>
@@ -131,12 +131,12 @@ export default function PrivacidadPage() {
           <p>
             Mientras tengas tu cuenta. Puedes borrarla cuando quieras desde{" "}
             <Link href="/crear">el editor</Link> («Borrar mi cuenta») o pedirnos
-            que lo hagamos: borramos tu cuenta, tu página y sus imágenes, salvo
-            lo que la ley nos obligue a conservar. Solo conservamos tu enlace
-            corto, sin ningún dato tuyo, para que nadie más pueda usarlo y los
-            QR que imprimiste no lleven a la cuenta de otra persona. Los
-            reportes los guardamos el tiempo necesario para atenderlos y
-            prevenir fraudes.
+            que lo hagamos: borramos tu cuenta, tus páginas y sus imágenes,
+            salvo lo que la ley nos obligue a conservar. Solo conservamos tus
+            enlaces cortos, sin ningún dato tuyo, para que nadie más pueda
+            usarlos y los QR que imprimiste no lleven a la cuenta de otra
+            persona. Los reportes los guardamos el tiempo necesario para
+            atenderlos y prevenir fraudes.
           </p>
 
           <h2>Tus derechos</h2>

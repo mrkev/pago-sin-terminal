@@ -9,17 +9,26 @@ import {
 } from "@/lib/branding";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import {
+  MAX_PAGES,
   type EditorForm,
   formToPageRow,
   savedPageFormSchema,
 } from "@/lib/saved-page";
 
 export type SaveResult =
-  | { ok: true; slug: string }
+  | { ok: true; id: number; slug: string }
   | { ok: false; field?: keyof EditorForm; message: string };
 
-/** Creates or updates the signed-in user's page. */
-export async function savePage(input: unknown): Promise<SaveResult> {
+/**
+ * Creates one of the signed-in user's pages (no `pageId`) or updates it.
+ */
+export async function savePage(
+  input: unknown,
+  pageId?: number,
+): Promise<SaveResult> {
+  if (pageId !== undefined && !Number.isSafeInteger(pageId)) {
+    return { ok: false, message: "No encontramos esta página." };
+  }
   // The client validates too, but never trust it.
   const parsed = savedPageFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -48,17 +57,25 @@ export async function savePage(input: unknown): Promise<SaveResult> {
   }
 
   const supabase = await createClient();
-  const { data: previous } = await supabase
-    .from("pages")
-    .select("logo_path, fondo_path")
-    .eq("owner_id", user.id)
-    .maybeSingle();
+  // A fresh query builder per query: they keep state.
+  const pages = () => supabase.from("pages");
+  const row = formToPageRow(parsed.data, user.id);
 
-  // RLS limits this to the user's own row; owner_id is unique, so this
-  // creates the page the first time and updates it after.
-  const { error } = await supabase
-    .from("pages")
-    .upsert(formToPageRow(parsed.data, user.id), { onConflict: "owner_id" });
+  // RLS limits both to the user's own pages.
+  let previous: { logo_path: string | null; fondo_path: string | null } | null =
+    null;
+  if (pageId !== undefined) {
+    const { data } = await pages()
+      .select("logo_path, fondo_path")
+      .eq("id", pageId)
+      .maybeSingle();
+    if (!data) return { ok: false, message: "No encontramos esta página." };
+    previous = data;
+  }
+  const { data: saved, error } =
+    pageId === undefined
+      ? await pages().insert(row).select("id").single()
+      : await pages().update(row).eq("id", pageId).select("id").single();
 
   if (error) {
     if (error.code === "23505" && error.message.includes("pages_slug_key")) {
@@ -74,6 +91,12 @@ export async function savePage(input: unknown): Promise<SaveResult> {
         ok: false,
         field: "slug",
         message: "Ese enlace ya lo usó alguien más. Elige otro.",
+      };
+    }
+    if (error.message.includes("page_limit")) {
+      return {
+        ok: false,
+        message: `Por ahora puedes tener hasta ${MAX_PAGES} páginas.`,
       };
     }
     console.error("savePage failed", error);
@@ -93,10 +116,49 @@ export async function savePage(input: unknown): Promise<SaveResult> {
     if (removeError) console.error("Removing old images failed", removeError);
   }
 
-  return { ok: true, slug: parsed.data.slug };
+  return { ok: true, id: saved.id, slug: parsed.data.slug };
 }
 
 export type DeleteResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * Deletes one of the user's pages and its images. Its link stays reserved
+ * for them (it leads nowhere until they use it again).
+ */
+export async function deletePage(pageId: number): Promise<DeleteResult> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/crear");
+  const failed: DeleteResult = {
+    ok: false,
+    message: "No pudimos borrar la página. Intenta de nuevo.",
+  };
+  if (!Number.isSafeInteger(pageId)) return failed;
+
+  const supabase = await createClient();
+  // RLS limits this to the user's own pages.
+  const { data: page, error } = await supabase
+    .from("pages")
+    .delete()
+    .eq("id", pageId)
+    .select("logo_path, fondo_path")
+    .maybeSingle();
+  if (error || !page) {
+    if (error) console.error("deletePage failed", error);
+    return failed;
+  }
+
+  // Best effort: the page is gone either way.
+  const images = [page.logo_path, page.fondo_path].filter(
+    (path): path is string => Boolean(path),
+  );
+  if (images.length > 0) {
+    const { error: removeError } = await supabase.storage
+      .from(BRANDING_BUCKET)
+      .remove(images);
+    if (removeError) console.error("Removing images failed", removeError);
+  }
+  return { ok: true };
+}
 
 /**
  * Deletes the signed-in user's account: their images, then the account

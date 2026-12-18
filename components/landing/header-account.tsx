@@ -10,7 +10,7 @@ import { TrackedLink } from "./tracked-link";
 
 /**
  * The landing header's account links: "Iniciar sesión" and "Crear mi
- * página", or "Mi página" once signed in. Checked in the browser so the
+ * página", or "Mis páginas" once signed in. Checked in the browser so the
  * landing page stays static; reads the session from cookies, no request.
  */
 export function HeaderAccount({
@@ -36,7 +36,7 @@ export function HeaderAccount({
     return (
       <Button asChild size="sm">
         <TrackedLink href={editorHref} cta="mi-pagina" lugar="header">
-          Mi página
+          Mis páginas
         </TrackedLink>
       </Button>
     );

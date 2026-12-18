@@ -65,9 +65,10 @@ import { normalizeMxPhone } from "@/lib/whatsapp";
 import { linkSignPath, savedSignPath } from "@/lib/letrero";
 import { trackEvent } from "@/lib/track";
 
-import { savePage } from "./actions";
 import { BrandingField } from "./branding-field";
-import { DeleteAccount } from "./delete-account";
+import { deleteAccount, deletePage, savePage } from "./actions";
+import { DeleteButton } from "./delete-button";
+import { type PageSummary, PageSwitcher } from "./page-switcher";
 import { EditorSection, EditorSubsection } from "./editor-section";
 import { QrPanel, SocialImagesPanel } from "./outputs";
 
@@ -154,37 +155,59 @@ function imagePathsFor(path: (format: SocialFormat) => string) {
 const noopSubscribe = () => () => {};
 
 /**
- * The page editor, at /crear. Signed out, it builds a
- * free link that carries the data. Signed in, it saves the page to the
- * account, served at a short link.
+ * The page editor, at /crear. Signed out, it builds a free link that
+ * carries the data. Signed in, it edits one of the account's pages (or a
+ * new one), each served at its own short link.
  */
 export function Editor({
-  savedPage,
+  pages,
+  page,
   stats,
 }: {
-  savedPage: EditorForm | null;
+  /** The signed-in user's pages, for the switcher. */
+  pages: PageSummary[];
+  /** The saved page being edited; null for a new one. */
+  page: { id: number; form: EditorForm } | null;
   stats: PageStats | null;
 }) {
   const { user } = useAuth();
-  // Once deleted, stop keeping a draft of the account's data.
-  const [accountDeleted, setAccountDeleted] = useState(false);
+  const savedPage = page?.form ?? null;
   const form = useForm<EditorForm>({
     resolver: zodResolver(user ? savedPageFormSchema : anonEditorSchema),
     defaultValues: savedPage ?? EMPTY_EDITOR_FORM,
   });
   const values = useWatch({ control: form.control });
 
-  // Keep a draft in this browser so nothing is lost when, for example, a
-  // sign-in link opens the editor in a new tab. Restore runs first, before
-  // the save below overwrites the stored draft. A saved page wins.
+  // Signed in: what's saved, and whether the form has changed since.
+  const [saved, setSaved] = useState(
+    page
+      ? {
+          id: page.id,
+          slug: page.form.slug,
+          logo: page.form.logo,
+          fondo: page.form.fondo,
+          snapshot: editorSnapshot(page.form),
+        }
+      : null,
+  );
+  // The switcher's list, kept current as this page is saved.
+  const [pageList, setPageList] = useState(pages);
+  // Once deleted, stop keeping a draft of the account's data.
+  const [deleted, setDeleted] = useState(false);
+
+  // Keep a draft of a new page in this browser so nothing is lost when,
+  // for example, a sign-in link opens the editor in a new tab. Restore runs
+  // first, before the save below overwrites the stored draft. Saved pages
+  // live in the account; their edits aren't drafted.
   useEffect(() => {
     if (savedPage) return;
     const draft = loadDraft();
     if (draft) form.reset(draft);
   }, [form, savedPage]);
+  const drafting = saved === null && !deleted;
   useEffect(() => {
-    if (!accountDeleted) saveDraft(values);
-  }, [values, accountDeleted]);
+    if (drafting) saveDraft(values);
+  }, [values, drafting]);
 
   const host = useSyncExternalStore(
     noopSubscribe,
@@ -192,17 +215,6 @@ export function Editor({
     () => "clabe.vercel.app",
   );
 
-  // Signed in: what's saved, and whether the form has changed since.
-  const [saved, setSaved] = useState(
-    savedPage
-      ? {
-          slug: savedPage.slug,
-          logo: savedPage.logo,
-          fondo: savedPage.fondo,
-          snapshot: editorSnapshot(savedPage),
-        }
-      : null,
-  );
   const [saveError, setSaveError] = useState<string | null>(null);
   const hasUnsavedChanges =
     saved !== null && editorSnapshot(values) !== saved.snapshot;
@@ -235,10 +247,27 @@ export function Editor({
   /** Saves the page (signed in). Returns its slug, or null on failure. */
   async function save(data: EditorForm): Promise<string | null> {
     setSaveError(null);
-    const result = await savePage(data);
+    const result = await savePage(data, saved?.id);
     if (result.ok) {
       trackEvent("Page saved", { primera: !saved, estilo: data.estilo });
+      const summary = {
+        id: result.id,
+        slug: result.slug,
+        label: data.titulo || result.slug,
+      };
+      if (!saved) {
+        // A new page now has an id: put it in the address (without
+        // reloading) so a refresh opens it, and stop drafting it.
+        window.history.replaceState(null, "", `/crear?pagina=${result.id}`);
+        clearDraft();
+        setPageList((list) => [...list, summary]);
+      } else {
+        setPageList((list) =>
+          list.map((p) => (p.id === result.id ? summary : p)),
+        );
+      }
       setSaved({
+        id: result.id,
         slug: result.slug,
         logo: data.logo,
         fondo: data.fondo,
@@ -325,6 +354,14 @@ export function Editor({
           <ThemeToggle />
         </div>
       </header>
+
+      {user && pageList.length > 0 && (
+        <PageSwitcher
+          pages={pageList}
+          currentId={saved?.id ?? null}
+          hasUnsavedChanges={hasUnsavedChanges}
+        />
+      )}
 
       {stats?.disabled && (
         <Alert variant="destructive" className="mb-6">
@@ -856,13 +893,51 @@ export function Editor({
             </p>
           )}
           {user && (
-            <div className="flex justify-center pt-6">
-              <DeleteAccount
-                slug={saved?.slug}
-                host={host}
+            <div className="flex flex-wrap justify-center gap-2 pt-6">
+              {saved && (
+                <DeleteButton
+                  label="Borrar esta página"
+                  title="¿Borrar esta página?"
+                  consequences={[
+                    "Se borran sus datos, su logo y su foto.",
+                    <>
+                      {host}/{saved.slug} dejará de funcionar, y también los QR
+                      que imprimiste o compartiste. El enlace queda reservado
+                      para ti: nadie más podrá usarlo.
+                    </>,
+                  ]}
+                  confirmText={saved.slug}
+                  onDelete={() => deletePage(saved.id)}
+                  done={{
+                    title: "Borramos la página",
+                    description: `${host}/${saved.slug} ya no existe.`,
+                    action: "Volver a tus páginas",
+                    href: "/crear",
+                  }}
+                />
+              )}
+              <DeleteButton
+                label="Borrar mi cuenta"
+                title="¿Borrar tu cuenta?"
+                consequences={[
+                  pageList.length > 1
+                    ? `Se borran tus ${pageList.length} páginas, sus imágenes y tu cuenta.`
+                    : "Se borran tu página, sus imágenes y tu cuenta.",
+                  "Tus enlaces cortos y sus QR dejarán de funcionar. Nadie más podrá usarlos.",
+                  "Los enlaces gratuitos que creaste sin cuenta siguen funcionando: sus datos van en el enlace.",
+                ]}
+                confirmText="borrar"
+                onDelete={deleteAccount}
                 onDeleted={() => {
-                  setAccountDeleted(true);
+                  setDeleted(true);
                   clearDraft();
+                }}
+                done={{
+                  title: "Borramos tu cuenta",
+                  description:
+                    "Tus páginas, tus imágenes y tu cuenta ya no existen.",
+                  action: "Ir al inicio",
+                  href: "/",
                 }}
               />
             </div>

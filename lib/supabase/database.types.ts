@@ -92,6 +92,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           disabled: boolean
+          page_id: number
           views_30d: number
           views_7d: number
         }[]

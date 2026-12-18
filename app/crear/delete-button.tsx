@@ -14,25 +14,31 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { deleteAccount } from "./actions";
-
-/** What to type to confirm when there's no saved page to name. */
-const CONFIRM_WORD = "borrar";
+import type { DeleteResult } from "./actions";
 
 /**
- * "Borrar mi cuenta": a confirmation dialog that deletes the account and
- * everything in it. The user types their link (or "borrar") to confirm.
+ * A quiet button that opens a confirmation dialog for something that can't
+ * be undone. The user types `confirmText` to enable the delete.
  */
-export function DeleteAccount({
-  slug,
-  host,
+export function DeleteButton({
+  label,
+  title,
+  consequences,
+  confirmText,
+  onDelete,
   onDeleted,
+  done,
 }: {
-  /** The saved page's link, if any. */
-  slug?: string;
-  host: string;
-  /** Clears what this browser keeps (the editor draft). */
-  onDeleted: () => void;
+  label: string;
+  title: string;
+  /** What will happen, one item per line. */
+  consequences: React.ReactNode[];
+  confirmText: string;
+  onDelete: () => Promise<DeleteResult>;
+  /** Runs after a successful delete, before the done message shows. */
+  onDeleted?: () => void;
+  /** The message after deleting, and where its button goes. */
+  done: { title: string; description: string; action: string; href: string };
 }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
@@ -41,15 +47,14 @@ export function DeleteAccount({
   const [pending, startTransition] = useTransition();
   const inputId = useId();
 
-  const expected = slug ?? CONFIRM_WORD;
-  const confirmed = typed.trim().toLowerCase() === expected;
+  const confirmed = typed.trim().toLowerCase() === confirmText;
 
   function confirm() {
     setError(null);
     startTransition(async () => {
-      const result = await deleteAccount();
+      const result = await onDelete();
       if (result.ok) {
-        onDeleted();
+        onDeleted?.();
         setDeleted(true);
       } else {
         setError(result.message);
@@ -67,13 +72,13 @@ export function DeleteAccount({
         onClick={() => setOpen(true)}
       >
         <Trash2 />
-        Borrar mi cuenta
+        {label}
       </Button>
 
       <Dialog
         open={open}
         onOpenChange={(next) => {
-          // Once deleted, the only way out is to leave the editor.
+          // Once deleted, the only way out is the done button.
           if (deleted || pending) return;
           setOpen(next);
           setTyped("");
@@ -84,43 +89,32 @@ export function DeleteAccount({
           {deleted ? (
             <>
               <DialogHeader>
-                <DialogTitle>Borramos tu cuenta</DialogTitle>
-                <DialogDescription>
-                  Tu página, tus imágenes y tu cuenta ya no existen.
-                </DialogDescription>
+                <DialogTitle>{done.title}</DialogTitle>
+                <DialogDescription>{done.description}</DialogDescription>
               </DialogHeader>
               <Button
                 onClick={() =>
-                  // A full load, so nothing of the old session lingers.
-                  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-                  window.location.assign("/")
+                  // A full load, so nothing stale lingers.
+                  window.location.assign(done.href)
                 }
               >
-                Ir al inicio
+                {done.action}
               </Button>
             </>
           ) : (
             <>
               <DialogHeader>
-                <DialogTitle>¿Borrar tu cuenta?</DialogTitle>
+                <DialogTitle>{title}</DialogTitle>
                 <DialogDescription>No se puede deshacer.</DialogDescription>
               </DialogHeader>
               <ul className="list-disc space-y-1.5 pl-5 text-sm">
-                <li>Se borran tu página, tu logo, tu foto y tu cuenta.</li>
-                {slug && (
-                  <li>
-                    {host}/{slug} dejará de funcionar, y también los QR que
-                    imprimiste o compartiste. Nadie más podrá usar ese enlace.
-                  </li>
-                )}
-                <li>
-                  Los enlaces gratuitos que creaste sin cuenta siguen
-                  funcionando: sus datos van en el enlace.
-                </li>
+                {consequences.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
               </ul>
               <div className="space-y-2">
                 <Label htmlFor={inputId}>
-                  Para confirmar, escribe <strong>{expected}</strong>
+                  Para confirmar, escribe <strong>{confirmText}</strong>
                 </Label>
                 <Input
                   id={inputId}
@@ -141,7 +135,7 @@ export function DeleteAccount({
                 onClick={confirm}
               >
                 {pending && <LoaderCircle className="animate-spin" />}
-                Borrar mi cuenta
+                {label}
               </Button>
             </>
           )}

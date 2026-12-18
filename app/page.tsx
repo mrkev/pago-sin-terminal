@@ -68,6 +68,7 @@ const FREE_FEATURES = [
 const ACCOUNT_FEATURES = [
   "Todo lo de sin cuenta",
   `Enlace corto: ${SITE_URL.host}/tu-negocio`,
+  "Hasta 3 páginas, cada una con su enlace",
   "Tu logo y una foto de fondo",
   "Tus redes sociales",
   "Cambia tus datos sin reimprimir tu QR",

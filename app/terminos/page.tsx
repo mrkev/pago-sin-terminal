@@ -78,10 +78,11 @@ export default function TerminosPage() {
 
           <h2>Tu enlace corto</h2>
           <p>
-            Si cambias tu enlace corto o borras tu cuenta, el enlace anterior
-            queda reservado: nadie más puede usarlo, para que los QR que
-            imprimiste nunca lleven a la cuenta de otra persona. Mientras tengas
-            tu cuenta, el enlace anterior lleva a tu página actual.
+            Con cuenta puedes tener hasta 3 páginas, cada una con su enlace
+            corto. Si cambias un enlace, borras una página o borras tu cuenta,
+            el enlace anterior queda reservado: nadie más puede usarlo, para que
+            los QR que imprimiste nunca lleven a la cuenta de otra persona. Si
+            cambiaste el enlace, el anterior sigue llevando a la misma página.
           </p>
 
           <h2>Tu contenido</h2>

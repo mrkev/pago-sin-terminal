@@ -12,6 +12,9 @@ import type { Tables, TablesInsert } from "./supabase/database.types";
  * social handles, stored in the `pages` table and served at `/<slug>`.
  */
 
+/** Pages per account, for now. The database enforces it too. */
+export const MAX_PAGES = 3;
+
 /** Editor schema when signed in: everything validated, short link required. */
 export const savedPageFormSchema = requireBankForCards(
   z.object({
